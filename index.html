@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>RIVA Portaria</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0c1c35">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root{
+    --navy:#0c1c35; --navy2:#0d2b5e; --blue1:#2f7de1; --blue2:#123f8c;
+    --gold1:#fff8dc; --gold2:#f6dc8c; --gold3:#fff4c8; --gold4:#ecc65a; --gold5:#fbe7a6;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;font-family:Roboto,"Segoe UI",Arial,sans-serif}
+  body{
+    background:linear-gradient(135deg,var(--gold1) 0%,var(--gold2) 35%,var(--gold3) 55%,var(--gold4) 80%,var(--gold5) 100%) fixed;
+    color:#11203d; display:flex; flex-direction:column; min-height:100dvh;
+  }
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 14px; background:var(--navy); color:#fff;
+    box-shadow:0 2px 8px rgba(0,0,0,.25);
+  }
+  header button{background:none;border:0;color:#fff;font-size:26px;line-height:1;padding:4px 8px;cursor:pointer}
+  header .hora{font-size:14px;opacity:.85;letter-spacing:.5px}
+  main{flex:1;display:flex;flex-direction:column;gap:12px;padding:12px}
+  .logo{
+    border-radius:18px; overflow:hidden; background:var(--navy);
+    box-shadow:0 4px 14px rgba(0,0,0,.25); border:3px solid #f5c518;
+  }
+  .logo img{display:block;width:100%;height:auto}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .card{
+    background:#fff; border-radius:18px; overflow:hidden;
+    border:3px solid var(--navy2); box-shadow:0 4px 12px rgba(0,0,0,.2);
+    display:flex; flex-direction:column; cursor:pointer;
+  }
+  .card h2{
+    margin:0; padding:7px 4px; text-align:center; font-size:15px; font-weight:800;
+    color:#fff; background:linear-gradient(180deg,#1f5fbf,var(--navy2)); letter-spacing:.5px;
+  }
+  .card .body{padding:8px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .pill{
+    display:flex;justify-content:space-between;align-items:center;
+    border-radius:999px;padding:6px 10px;color:#fff;font-size:12px;font-weight:600
+  }
+  .pill b{font-size:13px}
+  .verde{background:linear-gradient(180deg,#3cc46a,#1f9a4a)}
+  .roxo{background:linear-gradient(180deg,#9b6ae0,#6c3fc0)}
+  .total{background:linear-gradient(180deg,#1d3f7a,var(--navy));padding:9px 10px}
+  .total b{font-size:16px}
+  .nopatio{
+    border-radius:12px;text-align:center;color:#fff;padding:4px 0 6px;
+    background:linear-gradient(180deg,#3d8ff0,#1d5fc4)
+  }
+  .nopatio small{font-size:11px;opacity:.9}
+  .nopatio div{font-size:30px;font-weight:800;line-height:1.05}
+  .mini{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+  .mini div{border-radius:10px;color:#fff;text-align:center;padding:3px 0}
+  .mini small{display:block;font-size:9px;opacity:.95}
+  .mini b{font-size:19px}
+  .lar{background:linear-gradient(180deg,#ffa53a,#e9790c)}
+  .tur{background:linear-gradient(180deg,#22b8b0,#108a85)}
+  .ros{background:linear-gradient(180deg,#f2508a,#c9245f)}
+  .btn{
+    border:0; border-radius:22px; color:#fff; cursor:pointer;
+    background:linear-gradient(180deg,var(--blue1),var(--blue2));
+    box-shadow:0 5px 14px rgba(0,0,0,.28), inset 0 2px 0 rgba(255,255,255,.25);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+    padding:18px 6px; min-height:120px; font-size:20px; font-weight:800; letter-spacing:.5px;
+    border:3px solid #f5c518;
+  }
+  .botoes{flex:1;max-height:260px}
+  .botoes .btn{height:100%}
+  .btn:active,.card:active{transform:scale(.97)}
+  .btn svg{width:54px;height:54px}
+  /* menu lateral */
+  .veu{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:9}
+  .gaveta{
+    position:fixed;top:0;left:0;bottom:0;width:78%;max-width:300px;background:#fff;z-index:10;
+    transform:translateX(-105%);transition:transform .2s ease;display:flex;flex-direction:column
+  }
+  .aberto .veu{display:block}
+  .aberto .gaveta{transform:none}
+  .gaveta .topo{background:var(--navy);padding:16px;display:flex;align-items:center;gap:12px;color:#fff}
+    .gaveta a{
+    display:flex;align-items:center;gap:14px;padding:15px 18px;color:#11203d;text-decoration:none;
+    font-size:16px;font-weight:600;border-bottom:1px solid #eee
+  }
+  .gaveta a span{font-size:20px;width:26px;text-align:center}
+  .aviso{font-size:11px;text-align:center;opacity:.6;padding:2px 0 6px}
+  .view{display:none}
+  .view.ativo{display:flex}
+  .titulo{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;color:var(--navy2);letter-spacing:.5px}
+  .voltar{border:0;background:var(--navy);color:#fff;border-radius:12px;font-size:22px;width:44px;height:44px;cursor:pointer}
+  .qtd{background:var(--navy2);color:#fff;border-radius:999px;font-size:14px;padding:3px 10px}
+  .painel{background:#fff;border-radius:18px;border:3px solid var(--navy2);padding:12px;box-shadow:0 4px 12px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:8px}
+  .rot{font-size:13px;font-weight:700;color:#4a5878;letter-spacing:.5px}
+  .placa{font-size:38px;font-weight:800;text-align:center;letter-spacing:6px;text-transform:uppercase;border:3px solid #c9d3e6;border-radius:14px;padding:8px;color:var(--navy);width:100%;font-family:inherit}
+  .placa:focus,.campo:focus{outline:none;border-color:var(--blue1)}
+  .campo{font-size:17px;border:2px solid #c9d3e6;border-radius:12px;padding:11px 12px;width:100%;font-family:inherit;text-transform:uppercase}
+  .cli{border-radius:12px;padding:10px 12px;background:#eef4ff;border-left:6px solid var(--blue1);font-size:15px;line-height:1.45}
+  .cli b{font-size:17px}
+  .tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:800;color:#fff;margin-right:4px}
+  .tag.m{background:#1f9a4a}.tag.a{background:#e9790c}.tag.c{background:#108a85}.tag.mo{background:#c9245f}
+  .alerta{border-radius:12px;padding:10px 12px;background:#fff1e6;border-left:6px solid #e9790c;font-weight:700;color:#8a3d00}
+  .sel{gap:8px}
+  .opc{border:3px solid #c9d3e6;background:#f7f9fd;border-radius:14px;padding:14px 4px;font-size:17px;font-weight:800;color:var(--navy);cursor:pointer;font-family:inherit}
+  .opc.on{border-color:var(--blue1);background:linear-gradient(180deg,var(--blue1),var(--blue2));color:#fff}
+  .grande{display:block;text-align:center;text-decoration:none;border:3px solid #f5c518;border-radius:18px;padding:18px 8px;font-size:21px;font-weight:800;color:#fff;cursor:pointer;letter-spacing:.5px;font-family:inherit;box-shadow:0 5px 14px rgba(0,0,0,.25)}
+  .grande:disabled{opacity:.45}
+  .verdeb{background:linear-gradient(180deg,#3cc46a,#1f9a4a)}
+  .laranjab{background:linear-gradient(180deg,#ffa53a,#e9790c)}
+  .azulb{background:linear-gradient(180deg,var(--blue1),var(--blue2))}
+  .cinzab{background:linear-gradient(180deg,#5d6b86,#36435c)}
+  .lista{display:flex;flex-direction:column;gap:9px;padding-bottom:20px}
+  .item{background:#fff;border-radius:16px;border:3px solid var(--navy2);padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;box-shadow:0 3px 9px rgba(0,0,0,.15)}
+  .item:active{transform:scale(.98)}
+  .item .pl{font-size:22px;font-weight:800;letter-spacing:2px;color:var(--navy)}
+  .item .nm{font-size:13px;color:#4a5878}
+  .item .dir{text-align:right;font-size:13px;color:#4a5878;white-space:nowrap}
+  .item .dir b{display:block;font-size:17px;color:var(--navy)}
+  .vazio{text-align:center;padding:30px 10px;color:#4a5878;font-weight:700}
+  .linha{display:flex;justify-content:space-between;font-size:16px;padding:3px 0;border-bottom:1px dashed #dde3ef}
+  .linha:last-child{border:0}
+  .linha b{color:var(--navy)}
+  .valorgrande{text-align:center;font-size:40px;font-weight:800;color:#1f9a4a;padding:4px 0}
+  .okicone{width:84px;height:84px;border-radius:50%;background:#1f9a4a;color:#fff;font-size:50px;display:flex;align-items:center;justify-content:center;margin:10px auto 0;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+  .oktitulo{text-align:center;font-size:24px;font-weight:800;color:var(--navy)}
+  .carregando{position:fixed;inset:0;background:rgba(255,255,255,.55);display:none;align-items:center;justify-content:center;z-index:20}
+  .carregando.on{display:flex}
+  .giro{width:54px;height:54px;border:6px solid #c9d3e6;border-top-color:var(--blue1);border-radius:50%;animation:g 0.8s linear infinite}
+  @keyframes g{to{transform:rotate(360deg)}}
+  .sugestoes{display:flex;flex-direction:column;gap:6px}
+  .sug{display:flex;justify-content:space-between;align-items:center;border:2px solid #c9d3e6;border-radius:12px;padding:8px 10px;background:#f7f9fd;cursor:pointer}
+  .sug:active{background:#e3ecfb}
+  .sug .pl{font-size:20px;font-weight:800;letter-spacing:2px;color:var(--navy)}
+  .sug .nm{font-size:12px;color:#4a5878;text-align:right;max-width:55%}
+  .sug.dentro{opacity:.5}
+  .cores{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .cor{border:3px solid #c9d3e6;border-radius:12px;padding:6px 2px;text-align:center;font-size:11px;font-weight:700;color:#4a5878;cursor:pointer;background:#fff}
+  .cor i{display:block;width:30px;height:30px;border-radius:8px;margin:0 auto 3px;border:1px solid #9aa6bd}
+  .cor.on{border-color:var(--blue1);background:#e3ecfb}
+  .chave{display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;border:3px solid var(--navy2);padding:12px 14px;font-size:17px;font-weight:800;color:var(--navy);cursor:pointer}
+  .chave input{display:none}
+  .trilho{width:52px;height:30px;border-radius:15px;background:#c9d3e6;position:relative;flex:none;transition:.2s}
+  .trilho:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .chave input:checked+.trilho{background:#1f9a4a}
+  .chave input:checked+.trilho:after{left:25px}
+  .valorbox{display:flex;align-items:center;gap:8px;border:3px solid #c9d3e6;border-radius:14px;padding:4px 12px}
+  .valorbox span{font-size:28px;font-weight:800;color:#1f9a4a}
+  .valorbox input{border:0;font-size:36px;font-weight:800;color:#1f9a4a;width:100%;font-family:inherit;outline:none}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(120px);background:#1f9a4a;color:#fff;font-weight:800;font-size:15px;padding:12px 20px;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:30;transition:transform .25s;max-width:92%;text-align:center}
+  .toast.on{transform:translateX(-50%) translateY(0)}
+  .toast.erro{background:#c9245f}
+  .sinc{font-size:11px;text-align:center;color:#8a3d00;font-weight:700}
+  .sugm{border:2px solid #c9d3e6;border-radius:12px;padding:10px 12px;background:#f7f9fd;cursor:pointer;font-size:16px;font-weight:700;color:var(--navy)}
+  .sugm small{color:#4a5878;font-weight:600}
+  .via{border:2px solid #f5c518;background:linear-gradient(180deg,var(--blue1),var(--blue2));color:#fff;border-radius:12px;font-size:13px;font-weight:800;padding:6px 8px;margin-top:4px;cursor:pointer;font-family:inherit}
+  .colmov{display:flex;flex-direction:column;gap:10px}
+  .navdia{display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:16px;border:3px solid var(--navy2);padding:6px}
+  .navdia b{font-size:19px;color:var(--navy)}
+  .resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .resumo div{border-radius:12px;color:#fff;text-align:center;padding:5px 2px}
+  .resumo small{display:block;font-size:11px;opacity:.95}
+  .resumo b{font-size:16px}
+  .tag.i{background:#8a94a8}
+  .item.inativo{opacity:.55}
+  .item .dir small{display:block;font-size:12px}
+  .patio-tag{color:#e9790c;font-weight:800}
+  .tres{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .tres .opc{padding:12px 2px;font-size:15px}
+  .linhabusca{display:flex;gap:8px}
+  .novo{border:3px solid #f5c518;border-radius:12px;background:linear-gradient(180deg,#3cc46a,#1f9a4a);color:#fff;font-weight:800;font-size:15px;padding:0 14px;white-space:nowrap;font-family:inherit;cursor:pointer}
+  .folha{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:25;display:none;align-items:flex-end}
+  .folha.on{display:flex}
+  .folha-c{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:16px 14px 22px;display:flex;flex-direction:column;gap:10px;max-height:88vh;overflow:auto}
+  .hist-cab{background:#fff;border-radius:18px;border:3px solid var(--navy2);padding:12px;text-align:center}
+  .hist-cab .pl{font-size:30px;font-weight:800;letter-spacing:3px;color:var(--navy)}
+  .hist-cab .vezes{font-size:22px;font-weight:800;color:#1f9a4a;margin-top:4px}
+  .hist-l{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:12px;border:2px solid #c9d3e6;padding:9px 12px;font-size:15px}
+  .hist-l b{color:var(--navy)}
+  .tag.din{background:#1f9a4a}.tag.pix{background:#6c3fc0}.tag.deb{background:#1d5fc4}.tag.cre{background:#b07d00}
+  .item .dir small .tag{margin:3px 0 0 0}
+  .pin{position:fixed;inset:0;z-index:50;background:var(--navy);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
+  .pin.on{display:flex}
+  .pin img{width:150px;height:150px;border-radius:28px}
+  .pin h3{color:#fff;margin:0;font-size:20px;letter-spacing:.5px}
+  .pin input{font-size:34px;text-align:center;letter-spacing:12px;width:220px;border-radius:14px;border:3px solid #f5c518;padding:10px;font-family:inherit}
+  .pin button{width:220px}
+  .pin .msg{color:#ffb4b4;font-weight:700;min-height:20px}
+</style>
+</head>
+<body>
+<header>
+  <button onclick="menu(true)" aria-label="Menu">&#9776;</button>
+  <span class="hora" id="hora">--:--</span>
+  <button onclick="atualizar()" aria-label="Atualizar">&#8635;</button>
+</header>
+
+<!-- ================= INÍCIO ================= -->
+<main id="v-inicio" class="view ativo">
+  <div class="logo"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCADcAggDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDgKKKK6TEKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiirFpY3d6221t5ZT/srkfnUykoq7Y0m9ivRXS2ngzUZgDcyQ249CdzfkP8AGte38F2EeDcTTzH0BCj9Of1riqZlh6f2rm0cPUl0ODpVBY4UE/TmvT7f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" alt="RIVA Estacionamento"></div>
+  <div class="grid2">
+    <div class="card" onclick="ir('mov')">
+      <h2>CAIXA HOJE</h2>
+      <div class="body">
+        <div class="pill verde"><span>Dinheiro</span><b id="din">R$ 0,00</b></div>
+        <div class="pill roxo"><span>Cartão/PIX</span><b id="car">R$ 0,00</b></div>
+        <div class="pill total"><span>TOTAL</span><b id="tot">R$ 0,00</b></div>
+      </div>
+    </div>
+    <div class="card" onclick="ir('patio')">
+      <h2>PÁTIO AGORA</h2>
+      <div class="body">
+        <div class="nopatio"><small>No pátio</small><div id="np">0</div></div>
+        <div class="mini">
+          <div class="lar"><small>Saídas</small><b id="sai">0</b></div>
+          <div class="tur"><small>Carros</small><b id="carros">0</b></div>
+          <div class="ros"><small>Motos</small><b id="motos">0</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="grid2 botoes">
+    <button class="btn" onclick="ir('entrada')">
+      <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 24h22M18 16l8 8-8 8"/><rect x="30" y="6" width="14" height="36" rx="3"/></svg>
+      ENTRADA
+    </button>
+    <button class="btn" onclick="ir('patio')">
+      <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"><rect x="6" y="6" width="36" height="36" rx="7"/><path d="M19 35V13h8a6.5 6.5 0 0 1 0 13h-8" stroke-linecap="round"/></svg>
+      PÁTIO
+    </button>
+  </div>
+  <div class="aviso" id="aviso">Carregando…</div>
+</main>
+
+<!-- ================= ENTRADA ================= -->
+<main id="v-entrada" class="view">
+  <div class="titulo"><button class="voltar" onclick="ir('inicio')">&#8592;</button>ENTRADA</div>
+  <div class="painel">
+    <label class="rot">PLACA</label>
+    <input id="placa" class="placa" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABC1D23"
+           oninput="placaDigitada(this)">
+    <div id="sugestoes" class="sugestoes"></div>
+    <div id="ent-info"></div>
+  </div>
+  <div id="ent-novo" class="painel" style="display:none">
+    <div class="rot">NOVO VEÍCULO — TIPO</div>
+    <div class="grid2 sel">
+      <button class="opc" data-v="CARRO" onclick="escolherVeic(this)">🚗 CARRO</button>
+      <button class="opc" data-v="MOTO" onclick="escolherVeic(this)">🏍️ MOTO</button>
+    </div>
+    <div class="rot">MODELO *</div>
+    <input id="novo-modelo" class="campo" placeholder="Digite: ONIX, GOL, FAN…" autocomplete="off" autocapitalize="characters" oninput="modeloDigitado()">
+    <div id="sug-modelo" class="sugestoes"></div>
+    <div class="rot">COR</div>
+    <div class="cores" id="cores"></div>
+    <div class="rot">CELULAR (opcional)</div>
+    <input id="novo-celular" class="campo" type="tel" placeholder="(16) 99999-9999" oninput="mascaraCel(this)">
+    <div class="rot">NOME (opcional)</div>
+    <input id="novo-nome" class="campo" autocapitalize="characters">
+  </div>
+  <label id="ent-imp" class="chave" style="display:none"><input type="checkbox" id="chk-imp" checked><span class="trilho"></span>🖨️ Imprimir ticket de entrada</label>
+  <button id="btn-entrar" class="grande verdeb" onclick="confirmarEntrada()" disabled>REGISTRAR ENTRADA</button>
+</main>
+
+<!-- ================= PÁTIO ================= -->
+<main id="v-patio" class="view">
+  <div class="titulo"><button class="voltar" onclick="ir('inicio')">&#8592;</button>PÁTIO <span id="qtd" class="qtd"></span></div>
+  <input id="filtro" class="campo" placeholder="🔍 Procurar placa ou nome" oninput="desenharPatio()" autocapitalize="characters">
+  <div id="lista" class="lista"></div>
+</main>
+
+<!-- ================= SAÍDA ================= -->
+<main id="v-saida" class="view">
+  <div class="titulo"><button class="voltar" onclick="ir('patio')">&#8592;</button>SAÍDA</div>
+  <div class="painel" id="sai-dados"></div>
+  <div class="painel" id="sai-pgto">
+    <div class="rot">VALOR A COBRAR (pode alterar)</div>
+    <div class="valorbox"><span>R$</span><input id="sai-valor" type="text" inputmode="decimal" oninput="validarSaida()"></div>
+    <div class="rot">FORMA DE PAGAMENTO</div>
+    <div class="grid2 sel">
+      <button class="opc" data-v="DINHEIRO" onclick="escolherForma(this)">💵 DINHEIRO</button>
+      <button class="opc" data-v="PIX" onclick="escolherForma(this)">⚡ PIX</button>
+      <button class="opc" data-v="C.DÉBITO" onclick="escolherForma(this)">💳 DÉBITO</button>
+      <button class="opc" data-v="C.CRÉDITO" onclick="escolherForma(this)">💳 CRÉDITO</button>
+    </div>
+  </div>
+  <button id="btn-sair" class="grande laranjab" onclick="confirmarSaida()">CONFIRMAR SAÍDA</button>
+</main>
+
+<!-- ================= MOVIMENTO ================= -->
+<main id="v-mov" class="view">
+  <div class="titulo"><button class="voltar" onclick="ir('inicio')">&#8592;</button>MOVIMENTO</div>
+  <div class="grid2 sel">
+    <button class="opc on" id="aba-dia" onclick="abaMov('dia')">📅 POR DIA</button>
+    <button class="opc" id="aba-placa" onclick="abaMov('placa')">🔎 POR PLACA</button>
+  </div>
+  <div id="mov-dia" class="colmov">
+    <div class="navdia"><button class="voltar" onclick="mudarDia(-1)">&#9664;</button><b id="mov-data"></b><button class="voltar" onclick="mudarDia(1)">&#9654;</button></div>
+    <div class="resumo" id="mov-resumo"></div>
+    <div id="mov-lista" class="lista"></div>
+  </div>
+  <div id="mov-placa" class="colmov" style="display:none">
+    <div class="painel">
+      <label class="rot">PLACA</label>
+      <input id="hist-placa" class="placa" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABC1D23" oninput="histDigitada(this)">
+      <div id="hist-sug" class="sugestoes"></div>
+    </div>
+    <div id="hist-res"></div>
+  </div>
+</main>
+
+<!-- ================= VEÍCULOS ================= -->
+<main id="v-veic" class="view">
+  <div class="titulo"><button class="voltar" onclick="ir('inicio')">&#8592;</button>VEÍCULOS <span id="vqtd" class="qtd"></span></div>
+  <div class="linhabusca">
+    <input id="vfiltro" class="campo" placeholder="🔍 Placa, nome ou modelo" oninput="desenharVeic()" autocapitalize="characters">
+    <button class="novo" onclick="abrirVeic('')">+ NOVO</button>
+  </div>
+  <div id="vlista" class="lista"></div>
+</main>
+
+<main id="v-vform" class="view">
+  <div class="titulo"><button class="voltar" onclick="ir('veic')">&#8592;</button><span id="vf-titulo">VEÍCULO</span></div>
+  <div class="painel">
+    <div class="rot">PLACA</div>
+    <input id="vf-placa" class="placa" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABC1D23" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,7)">
+    <div class="rot">TIPO</div>
+    <div class="tres">
+      <button class="opc" data-g="tipo" data-v="AVULSO" onclick="escolherOpc(this)">AVULSO</button>
+      <button class="opc" data-g="tipo" data-v="MENSALISTA" onclick="escolherOpc(this)">MENSAL.</button>
+      <button class="opc" data-g="tipo" data-v="INATIVO" onclick="escolherOpc(this)">INATIVO</button>
+    </div>
+    <div class="rot">VEÍCULO</div>
+    <div class="grid2 sel">
+      <button class="opc" data-g="veiculo" data-v="CARRO" onclick="escolherOpc(this)">🚗 CARRO</button>
+      <button class="opc" data-g="veiculo" data-v="MOTO" onclick="escolherOpc(this)">🏍️ MOTO</button>
+    </div>
+    <div class="rot">MARCA / MODELO</div>
+    <input id="vf-modelo" class="campo" autocomplete="off" autocapitalize="characters" placeholder="Digite: ONIX, GOL, FAN…" oninput="sugerirModelos('vf-modelo','vf-sug',vf.veiculo)">
+    <div id="vf-sug" class="sugestoes"></div>
+    <div class="rot">NOME</div>
+    <input id="vf-nome" class="campo" autocapitalize="characters">
+    <div class="rot">CELULAR</div>
+    <input id="vf-celular" class="campo" type="tel" placeholder="(16) 99999-9999" oninput="mascaraCel(this)">
+    <div class="rot">PERÍODO</div>
+    <div class="tres">
+      <button class="opc" data-g="periodo" data-v="DIURNO" onclick="escolherOpc(this)">DIURNO</button>
+      <button class="opc" data-g="periodo" data-v="NOTURNO" onclick="escolherOpc(this)">NOTURNO</button>
+      <button class="opc" data-g="periodo" data-v="" onclick="escolherOpc(this)">—</button>
+    </div>
+  </div>
+  <button class="grande verdeb" onclick="salvarVeic()">💾 SALVAR</button>
+  <button class="grande azulb" id="vf-hist" onclick="histDoVeic()">📜 VER HISTÓRICO</button>
+</main>
+
+<!-- ================= CONCLUÍDO ================= -->
+<main id="v-ok" class="view">
+  <div class="okicone">✔</div>
+  <div class="oktitulo" id="ok-titulo">Pronto!</div>
+  <div class="painel" id="ok-dados"></div>
+  <a id="ok-imprimir" class="grande azulb" href="#" target="_top">🖨️ IMPRIMIR TICKET</a>
+  <button class="grande cinzab" onclick="ir('inicio')">VOLTAR AO INÍCIO</button>
+</main>
+
+<div class="toast" id="toast"></div>
+<div class="folha" id="folha" onclick="if(event.target===this)fecharFolha()"><div class="folha-c" id="folha-c"></div></div>
+<div class="carregando" id="carregando"><div class="giro"></div></div>
+<div class="veu" onclick="menu(false)"></div>
+<nav class="gaveta">
+  <div class="topo"><b>RIVA PORTARIA</b></div>
+  <a href="#" onclick="menu(false);ir('inicio');return false"><span>&#8962;</span>Início</a>
+  <a href="#" onclick="menu(false);ir('entrada');return false"><span>&#10142;</span>Entrada</a>
+  <a href="#" onclick="menu(false);ir('patio');return false"><span>P</span>Pátio / Saída</a>
+  <a href="#" onclick="menu(false);ir('mov');return false"><span>&#9776;</span>Movimento</a>
+  <a href="#" onclick="menu(false);ir('veic');return false"><span>🚗</span>Veículos</a>
+</nav>
+
+<div class="pin" id="pin"><img src="icon-192.png" alt="RIVA"><h3>RIVA PORTARIA</h3>
+  <input id="pin-in" type="password" inputmode="numeric" maxlength="6" placeholder="PIN" onkeydown="if(event.key==='Enter')entrarPin()">
+  <button class="grande verdeb" onclick="entrarPin()">ENTRAR</button><div class="msg" id="pin-msg"></div></div>
+<script>
+  // ---------- ligação com a planilha (Apps Script) ----------
+  var API = 'https://script.google.com/macros/s/AKfycbwZermmXRXmC3thI1QEEo_2zeyLsx8JzzsGY2PqclHzwtYRksXWVSge60mQ1RFHuX7g/exec';
+  function pinAtual(){ try { return localStorage.getItem('riva_pin') || window.__pin || ''; } catch(e){ return window.__pin || ''; } }
+  function guardarPin(p){ window.__pin = p; try { localStorage.setItem('riva_pin', p); } catch(e){} }
+  function pedirPin(msg){ document.getElementById('pin').classList.add('on'); document.getElementById('pin-msg').textContent = msg||''; setTimeout(function(){ document.getElementById('pin-in').focus(); }, 100); }
+  function chamar(acao, args, ok, falha){
+    fetch(API, { method:'POST', body: JSON.stringify({ pin: pinAtual(), acao: acao, args: args||[] }) })
+      .then(function(r){ return r.json(); })
+      .then(function(j){ if(j.ok) ok && ok(j.r); else { if(/PIN/.test(j.erro)) pedirPin(j.erro); falha && falha({ message: j.erro }); } })
+      .catch(function(){ falha && falha({ message: 'sem internet' }); });
+  }
+  function Runner(){ this.s=null; this.f=null; }
+  Runner.prototype.withSuccessHandler = function(s){ this.s=s; return this; };
+  Runner.prototype.withFailureHandler = function(f){ this.f=f; return this; };
+  ['getTudo','registrarEntrada','registrarSaida','movimentoDia','historicoPlaca','corrigirSaida','salvarVeiculo'].forEach(function(n){
+    Runner.prototype[n] = function(){ chamar(n, [].slice.call(arguments), this.s, this.f); };
+  });
+  var google = { script: {} };
+  Object.defineProperty(google.script, 'run', { get: function(){ return new Runner(); } });
+  function entrarPin(){
+    var p = document.getElementById('pin-in').value.trim(); if(!p) return;
+    document.getElementById('pin-msg').textContent = 'Conferindo…';
+    guardarPin(p);
+    chamar('ping', [], function(){ document.getElementById('pin').classList.remove('on'); document.getElementById('pin-in').value=''; sincronizar(true); },
+      function(e){ if(!/PIN/.test(e.message)) { document.getElementById('pin-msg').textContent = 'Sem internet — tente de novo.'; } });
+  }
+  if('serviceWorker' in navigator) window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+</script>
+<script>
+  var LOGO_S = "1b,61,1,1b,33,18,1b,2a,21,40,1,0*3c0,a,1b,2a,21,40,1,0*6b,1,0*2,3,0*2,f,0*2,1f,0*2,3f,0*2,7e,0*2,7e,0,1,7c,0,1,78,0,3,f0,0,3,f0,0,7,f0,0,7,f0,0,7,f0,0,7,f0,0,7,f0,0,7,f0,0,7,f0,0,7,f0,0,7,e0,0,7,e0,0,7,e0,0,7,ff,0,7,ff,0,7,ff,0,7,ff,0,7,ff,0,7,e0,0,7,e0,0,7,e0,0,7,f0,0,7,f0,0,7,f0,0,7,f0,0,7,f0,0,7,f0,0,7,f0,0,3,f0,0,3,f0,0,1,7c,0,1,7e,0*2,7e,0*2,7f,0*2,3f,0*2,1f,0*2,f,0*2,7,0*2,3,0*2,1,0*4e,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,e0,0,7f,e0,0,7f,e0,0,7f,e0,0,7f,e0,0,7f,e0,0,7f,e0,0,7f,e0,0,7f,f0,0,7f,f0,0,7f,f0,0,7f,f8,0,7f,fc,3,7f,ff*2,7f,ff*2,3f,ff*2,3f,ff*2,3f,ff*2,3f,ff*2,1f,ff*2,1f,ff*2,f,ff*2,7,ff*2,3,ff*2,1,7f,fe,0,1f,f8,0*2a,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,0*15,60,0*2,78,0*2,7e,0*2,7f,f0,0,7f,fe,0,7f,ff,e0,7f,ff,f8,7f,ff,fe,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,5f,ff*2,3,ff*2,0,7f,ff,0,1f,ff,0,3,ff,0*2,7f,0*2,3,0*29,f,0*2,7f,0,3,ff,0,f,ff,0,7f,ff,f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff,fe,7f,ff,f8,7f,ff,e0,7f,fe,0,7f,e0,0,7e,0*2,78,0*2,60,0*19,1,0*2,f,0*2,3f,0,7,ff,0,3f,ff,1,7f,ff,7,ff*2,3f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff,fc,7f,ff,c0,7f,fc,0,7f,fe,0,7f,ff,e0,7f,ff,fe,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,7f,ff*2,1f,ff*2,3,ff*2,0,7f,ff,0,1f,ff,0,3,ff,0*2,1f,0*2,7,0*87,a,1b,2a,21,40,1,0*b,f,0*2,1f,0*2,3f,0*2,7f,0,1,7f,0,1,7f,0,1,7f,0,1,7f,0,3,ff,0,7,ff,0,7,ff,0,7,ff,0,f,ff,0,f,ff,0,f,ff,0,f,ff,0,f,ff,0,f,ff,0,f,ff,0,1f,ff,0,1f,ff,0,1f,fe,0,1f,fe,0,1f,fe,0,3f,fe,0,3f,fe,1,7f,fe,3,ff*2,7,ff*2,f,ff*2,1f,ff*2,3e,3f,ff,7c,3f,ff,f8,3f,ff,f0,3f,ff,e0,3f,ff,c0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff*10,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,ff,0,3f,fe,0,3f,fe,0,3f,fe,c0,3f,fe,e0,3f,fe,f8,3f,fe,fc,3f,ff,fe,3f,ff,fe,3f,ff,7f,ff*2,7f,ff*2,1f,ff*2,f,ff*2,7,ff*2,1,7f,ff,0,7f,ff,0,3f,ff,0,1f,ff,0,f,e1,0,f,e1,0,7,e1,0,3,e1,0*2,31,0*2,1f,0*24,ff*27,3f,f8,0,3f,f8,0,3f,f8,0,3f,f8,0,3f,f8,0,3f,f8,0,3f,f8,0,3f,f8,0,7f,fc,0,7f,fe,0,7f,fe,0,7f,ff,c0,ff*2,e0,ff*2,f8,ff*2,fe,ff*6,fd,7f,ff,fd,7f,ff,fc,7f,ff,f8,3f,ff,f0,1f,ff,e0,f,ff,c0,7,ff,0,1,7f,0*2,3f,0*2,f,0*2,3,0*24,ff*2a,0*2d,f0,0*2,fc,0*2,ff,c0,0,ff,f8,0,ff,fc,0,ff*2,d0,ff*2,fe,ff*2,fe,ff*c,7f,ff*2,1f,ff*2,3,ff*2,0,3f,ff,0,7,ff,0*2,7f,0*2,3f,0*2,7f,0,f,ff,0,7f,ff,3,ff*2,1f,ff*2,7f,ff*10,fe,ff*2,fc,ff*2,c0,ff,fe,0,ff,f0,0,ff,c0,0,fc,0*2,e0,0*1c,f,0*2,3f,0,3,ff,0,f,ff,0,7f,ff,f,ff*2,3f,ff*2,7f,ff*10,fe,ff*2,fe,ff*2,fe,ff*2,fe,ff,cf,fe*2,f,fe,f0,7,fe,c0,7,fe,0,7,fe,0,7,fe,0,7,fe,0,7,fe,0,7,fe,0,7,fe,e0,7,fe,fc,7,fe*2,7,fe,ff*2,fe,ff*2,fe,ff*2,fe,ff*2,fe,ff*2,fe,ff*c,7f,ff*2,1f,ff*2,5,7f,ff,0,1f,ff,0,f,ff,0,1,7f,0*2,1f,0*2,3,0*6f,a,1b,2a,21,40,1,0*9,ff,c0,0,ff,e0,0,ff,f0,0,ff,f8,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,f0,0,ff,c0,0,fe,0*2,f8,2f,f0,f8,7f,f8,f1,7f,fe,e3,ff,fe,c7,ff,fe,c7,ff*2,c7,f8,1f,f,f0,1f,f,e0,f*2,e0,f*2,e0,f*2,e0,f*2,f0,1f,c7,f8,3f,c7,ff*2,e3,ff,fe,f3,ff,fe,f0,7f,fe,f8,3f,f8,fc,f,e0,fe,0*2,ff,e0,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,fc,0,ff,f0,0,ff,c0,0,fe,0*2,f8,2f,f0,f8,7f,f8,f1,7f,fe,e3,ff,fe,c7,ff,fe,c7,ff*2,c7,f8,1f,f,f0,1f,f,e0,f*2,e0,f*2,e0,f*2,e0,f*2,f0,1f,c7,f8,3f,c7,ff*2,e3,ff,fe,f3,ff,fe,f0,7f,fe,f8,3f,f8,fc,f,e0,fe,0*2,ff,e0,0,ff,fc,0,ff,fc,0,ff,fc,0,7f,fc,0,7f,fc,0,7f,fc,0,7f,f8,0,7f,f0,0,ff,e0,0*25,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,c0,0*2e,e0,0*2,f8,0*2,fe,0*2,ff,c0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,7f,e0,0,1f,e0,0,7,e0,0,1,60,0*2,20,0*16,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0*46,f0,0*2,fe,0*2,ff,c0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,fe,0*2,fc,0*2,f0,0*27,60,0,3,e0,0,1f,e0,0,7f,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,fa,0*2,c0,0*44,f0,0*2,fe,0*2,ff,c0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,ff,e0,0,3f,e0,0,7,e0,0,3,e0,0*2,20,0*64,a,1b,2a,21,40,1,0*42,c0,0*2,e0,0*2,e0,0*2,e0,0*2,e0,0*2,e0,0*2,e0,0*2,e0,0*2,c0,0*2,c0,0*7a,c0,0*2,e0,0*2,e0,0*2,e0,0*2,e0,0*2,e0,0*2,e0,0*2,e0,0*2,c0,0*2,c0,0*41,f,c0,0,f,c0,0,f,c0,0,f,c0,0,f,c0,0,f,c0,0,f,c0,0,f,c0,0,f,c0,f*2,c0,f*2,c0,f*2,c0,e,f,c0,e,f,c0,e,f,c0,c,f,c0,c,f,c0,c,f,c0,0,f,c0,0,f,c0,0,f,c0,3,f,c0,7,f,c0,7,f,c0,f*2,c0,e,f,c0,c,f,c0,c,f,c0,c,f,c0,e,f,c0,e,f,c0,0,f,c0,0,f,c0,0,f,c0,c,f,c0,c,f,c0,e,f,c0,e,f,c0,f*2,c0,f*2,c0,f*2,c0,f*2,c0,e,f,c0,e,f,c0,c,f,c0,c,f,c0,0,f,c0,0,f,c0,0,f,c0,1,f,c0,f*2,c0,f*2,c0,f*2,c0,f*2,c0,f*2,c0,7,f,c0,0,f,c0,0,f,c0,0,f,c0,0,f,c0,0,f,c0,0,f,c0,3,f,c0,7,f,c0,7,f,c0,f*2,c0,e,f,c0,c,f,c0,c,f,c0,c,f,c0,c,f,c0,e,f,c0,6,f,c0,0,f,c0,0,f,c0,7,f,c0,f*2,c0,f*2,c0,f*2,c0,f*2,c0,0,f,c0,0,f,c0,0,f,c0,3,f,c0,7,f,c0,7,f,c0,f*2,c0,e,f,c0,c,f,c0,c,f,c0,c,f,c0,e,f,c0,7,f,c0,7,f,c0,3,f,c0,1,f,c0,0,f,c0,0,f,c0,0,f,c0,0,f,c0,f*2,c0,f*2,c0,f*2,c0,7,f,c0,3,f,c0,0,f,c0,0,f,c0,0,f,c0,0,f,c0,f*2,c0,f*2,c0,f*2,c0,0,f,c0,0,f,c0,0,f,c0,0,f,c0,0,f,c0,1,f,c0,7,f,c0,f*2,c0,f*2,c0,f*2,c0,f*2,c0,7,f,c0,1,f,c0,0,f,c0,0,f,c0,0,f,c0,0,f,c0,0,f,c0,f*2,c0,f*2,c0,f*2,c0,f*2,c0,f*2,c0,7,f,c0,0,f,c0,0,f,c0,0,f,c0,0,f,c0,7,f,c0,f*2,c0,f*2,c0,f*2,c0,f*2,c0,f*2,c0,0,f,c0,0,f,c0,0,f,c0,0,f,c0,f*2,c0,f*2,c0,f*2,c0,e,f,c0,e,f,c0,e,f,c0,c,f,c0,c,f,c0,c,f,c0,0,f,c0,0,f,c0,0,f,c0,f*2,c0,f*2,c0,f*2,c0,f*2,c0,f*2,c0,3,f,c0,0,f,c0,0,f,c0,0,f,c0,f*2,c0,f*2,c0,f*2,c0,f*2,c0,0,f,c0,4,f,c0,c,f,c0,e,f,c0,e,f,c0,e,f,c0,f*2,c0,f*2,c0,f*2,c0,f*2,c0,e,f,c0,e,f,c0,e,f,c0,c,f,c0,c,f,c0,0,f,c0,3,f,c0,3,f,c0,7,f,c0,f*2,c0,f*2,c0,e,f,c0,c,f,c0,c,f,c0,e,f,c0,f*2,c0,7,f,c0,7,f,c0,3,f,c0,1,f,c0,0,f,c0,0,f,c0,0,f,c0,0,f,c0,0,f,c0,0*16,a,1b,2a,21,40,1,0*14d,ff,f0,0,ff,f0,0,ff,f0,0,18,70,0,18,70,0,18,70,0,18,70,0,18,70,0,18,70,0*2,20,0*7,e0,60,0,f0,70,0,f0,70,0,f8,70,0,38,70,0,38,70,0,1c,70,0,1c,70,0,1f,f0,0,1f,f0,0,f,e0,0*13,ff,f0,0,ff,f0,0,ff,f0,0,ff,f0,0*b,10,0*2,70,0,7,f0,0,1f,f0,0,7f,e0,0,ff,c0,0,e3,c0,0,3,c0,0,e3,c0,0,fb,c0,0,ff,c0,0,3f,f0,0,f,f0,0,1,70,0*2,30,0*4,7e,0*2,fe,0*2,ff,c0,0,ff,e0,0,1,70,0*2,70,0*2,70,0*2,70,0*2,70,0*2,70,0*2,70,0*2,60,0*7,ff,f0,0,ff,f0,0,ff,f0,0,ff,f0,0,ff,f0,0*7,3e,0*2,ff,c0,0,ff,e0,0,ff,e0,0,1,70,0*2,70,0*2,70,0*2,70,0*2,70,0*2,70,0,c1,70,0,ff,e0,0,ff,c0,0,7e,0*e,ff,f0,0,ff,f0,0,ff,f0,0,e0,0*2,f8,0*2,7e,0*2,1f,c0,0,7,e0,0,3,f0,0,ff,f0,0,ff,f0,0,ff,f0,0*8,30,0,3,f0,0,1f,f0,0,7f,e0,0,ff,c0,0,ff,c0,0,3,c0,0,c3,c0,0,f3,c0,0,ff,c0,0,7f,e0,0,2f,f0,0,1,70,0*2,70,0*7,ff,f0,0,ff,f0,0,ff,f0,0,ff,f0,0,c0,0*2,fc,0*2,3f,0*2,1f,0*2,1f,0*2,3f,0*2,fc,0*2,c0,0*2,ff,f0,0,ff,f0,0,ff,f0,0,ff,f0,0*d,ff,f0,0,ff,f0,0,ff,f0,0,18,70,0,18,70,0,18,70,0,18,70,0,18,70,0,18,70,0*2,20,0*7,ff,f0,0,ff,f0,0,ff,f0,0,ef,f0,0,e0,0*2,f8,0*2,7e,0*2,1f,c0,0,3,e0,0,ff,f0,0,ff,f0,0,ff,f0,0,ff,f0,0*13,ff,f0,0,ff,f0,0,ff,f0,0,ff,f0,0*10,3c,0*2,fe,0*2,ff,c0,0,ff,e0,0,ff,e0,0,1,70,0*2,70,0*2,70,0*2,70,0*2,70,0,1,70,0,ff,e0,0,ff,c0,0,fe,0*2,7e,0*29,a,1b,32,1b,61,0,a";
+  var CORES = [['BRANCO','F5F5F5'],['PRETO','111111'],['PRATA','C0C0C0'],['CINZA','808080'],['VERMELHO','D00000'],['AZUL','1E50C8'],['VERDE','2E8B57'],['AMARELO','F5C518']];
+  var MODELOS = {"CARRO":{"CHEVROLET":["ONIX","ONIX PLUS","PRISMA","CELTA","CORSA","CORSA SEDAN","CLASSIC","AGILE","COBALT","SPIN","CRUZE","SONIC","TRACKER","EQUINOX","TRAILBLAZER","S10","MONTANA","MERIVA","ZAFIRA","ASTRA","VECTRA","KADETT","MONZA","OMEGA","CAPTIVA","CAMARO","BLAZER","CHEVETTE"],"VOLKSWAGEN":["GOL","VOYAGE","POLO","POLO SEDAN","VIRTUS","FOX","CROSSFOX","SPACEFOX","UP","FUSCA","SAVEIRO","AMAROK","T-CROSS","NIVUS","TAOS","TIGUAN","JETTA","GOLF","PASSAT","PARATI","SANTANA","QUANTUM","KOMBI","BORA","NEW BEETLE","PARATI"],"FIAT":["UNO","MOBI","ARGO","CRONOS","PALIO","PALIO WEEKEND","SIENA","GRAND SIENA","STRADA","TORO","PULSE","FASTBACK","PUNTO","IDEA","DOBLO","FIORINO","BRAVO","LINEA","STILO","MAREA","TEMPRA","TIPO","500","FIAT 147","PREMIO","ELBA","FREEMONT","TITANO","DUCATO"],"FORD":["KA","KA SEDAN","FIESTA","FIESTA SEDAN","FOCUS","ECOSPORT","RANGER","FUSION","ESCORT","VERONA","COURIER","EDGE","TERRITORY","BRONCO","MAVERICK","F-250","TRANSIT","DEL REY","BELINA","PAMPA"],"TOYOTA":["COROLLA","COROLLA CROSS","ETIOS","ETIOS SEDAN","YARIS","YARIS SEDAN","HILUX","SW4","RAV4","CAMRY","PRIUS","BANDEIRANTE"],"HONDA":["CIVIC","CITY","FIT","HR-V","WR-V","CR-V","ACCORD","ZR-V"],"HYUNDAI":["HB20","HB20S","HB20X","CRETA","TUCSON","IX35","SANTA FE","AZERA","ELANTRA","I30","VELOSTER","HR"],"RENAULT":["KWID","SANDERO","LOGAN","STEPWAY","DUSTER","OROCH","CAPTUR","CLIO","MEGANE","SCENIC","FLUENCE","SYMBOL","KARDIAN","MASTER"],"NISSAN":["MARCH","VERSA","KICKS","SENTRA","FRONTIER","LIVINA","TIIDA","X-TRAIL"],"JEEP":["RENEGADE","COMPASS","COMMANDER","WRANGLER","CHEROKEE","GRAND CHEROKEE"],"PEUGEOT":["208","2008","3008","5008","206","207","307","308","408","PARTNER","HOGGAR","EXPERT"],"CITROEN":["C3","C3 AIRCROSS","C4","C4 CACTUS","C4 LOUNGE","C4 PICASSO","AIRCROSS","XSARA","XSARA PICASSO","JUMPY","BERLINGO","BASALT"],"MITSUBISHI":["L200","PAJERO","PAJERO SPORT","PAJERO TR4","ASX","OUTLANDER","ECLIPSE CROSS","LANCER"],"KIA":["PICANTO","CERATO","SPORTAGE","SORENTO","SOUL","STONIC","CARNIVAL","BONGO"],"CAOA CHERY":["TIGGO 2","TIGGO 3X","TIGGO 5X","TIGGO 7","TIGGO 8","ARRIZO 5","ARRIZO 6","QQ","CELER","FACE"],"BYD":["DOLPHIN","DOLPHIN MINI","SEAL","SONG PLUS","SONG PRO","YUAN PLUS","KING","TAN","HAN","SHARK"],"GWM":["HAVAL H6","ORA 03","HAVAL JOLION","POER"],"BMW":["320I","X1","X3","X5","X6","118I","M3","530I"],"MERCEDES-BENZ":["CLASSE A","CLASSE C","CLASSE E","GLA","GLC","GLE","SPRINTER"],"AUDI":["A3","A4","A5","Q3","Q5","Q7","Q8"],"VOLVO":["XC40","XC60","XC90","EX30","S60"],"LAND ROVER":["EVOQUE","DISCOVERY","DISCOVERY SPORT","DEFENDER","VELAR"],"SUZUKI":["JIMNY","VITARA","GRAND VITARA","SWIFT","S-CROSS"],"RAM":["RAMPAGE","1500","2500"],"JAC":["J2","J3","J5","T40","T50","E-JS1"],"DODGE":["JOURNEY","DAKOTA"],"SUBARU":["IMPREZA","FORESTER","XV","OUTBACK"],"PORSCHE":["MACAN","CAYENNE","911"],"LIFAN":["X60","320"],"TROLLER":["T4"]},"MOTO":{"HONDA":["CG 125","CG 150","CG 160","CG 160 FAN","CG 160 TITAN","CG 160 START","CG 160 CARGO","FAN 125","FAN 150","FAN 160","TITAN 150","TITAN 160","START 160","BIZ 100","BIZ 110","BIZ 125","POP 100","POP 110","BROS 150","BROS 160","XRE 190","XRE 300","CB 250 TWISTER","CB 300","CB 300F TWISTER","CB 500","CB 650","NC 750X","PCX 150","PCX 160","ELITE 125","ADV 150","ADV 160","SH 150","LEAD 110","NXR 150","CRF 250","AFRICA TWIN","XL 125","TWISTER"],"YAMAHA":["FACTOR 125","FACTOR 150","FAZER 150","FAZER 250","YBR 125","YBR 150","CROSSER 150","LANDER 250","TENERE 250","XTZ 125","XTZ 150","XTZ 250","NMAX 160","XMAX 250","NEO 125","FLUO 125","FLUO 150","MT-03","MT-07","MT-09","R3","R15","XJ6","TRACER 900","JOG 50"],"SUZUKI":["YES 125","INTRUDER 125","EN 125","GSR 150","BURGMAN 125","V-STROM 650","GSX-S750","HAYABUSA","DR 160"],"KAWASAKI":["NINJA 300","NINJA 400","Z300","Z400","Z650","Z900","VERSYS 650","ER-6N"],"DAFRA":["APACHE 160","APACHE 200","CITYCOM 300","MAXSYM 400","NH 190","NEXT 250","ZIG 50","SPEED 150","HORIZON 150"],"SHINERAY":["JET 50","PHOENIX 50","XY 150","WORKER 125","JEF 150","SHI 175"],"HAOJUE":["DK 150","DR 160","NEX 115","LINDY 125","MASTER RIDE 150"],"BMW":["G 310 R","G 310 GS","F 750 GS","F 850 GS","R 1250 GS","S 1000 RR"],"TRIUMPH":["TIGER 900","TIGER 660","STREET TRIPLE","BONNEVILLE","TRIDENT 660","SPEED 400"],"HARLEY-DAVIDSON":["IRON 883","FAT BOY","SPORTSTER","STREET GLIDE"],"ROYAL ENFIELD":["METEOR 350","CLASSIC 350","HUNTER 350","HIMALAYAN","INTERCEPTOR 650"],"KTM":["DUKE 200","DUKE 390","ADVENTURE 390"],"TRAXX":["JOTO 135","SKY 125"],"MOTTU":["SPORT 110"],"VOLTZ":["EV1","EVS"]}};
+  var D = { veiculos: [], patio: [], resumo: {dinheiro:0,cartao:0,total:0,saidas:0}, precos: {CARRO:12, MOTO:7}, hoje: '' };
+  var pendentes = 0, selVeic = '', selCor = '', selForma = '', atual = null, cliSel = null, placaSel = '';
+
+  // ---------- utilidades ----------
+  function $(id){ return document.getElementById(id); }
+  function brl(v){ return 'R$ ' + (Number(v)||0).toFixed(2).replace('.', ','); }
+  function fmtPlaca(p){ return p ? p.slice(0,3)+' '+p.slice(3) : ''; }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function dois(n){ return (n<10?'0':'')+n; }
+  function agoraTxt(){ var d=new Date(); return dois(d.getDate())+'/'+dois(d.getMonth()+1)+'/'+d.getFullYear()+' '+dois(d.getHours())+':'+dois(d.getMinutes())+':'+dois(d.getSeconds()); }
+  function parseTxt(t){ var m=String(t).match(/(\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d):?(\d\d)?/); return m? new Date(+m[3],m[2]-1,+m[1],+m[4],+m[5],+(m[6]||0)) : new Date(); }
+  function minutosDesde(t){ return Math.max(0, Math.round((Date.now()-parseTxt(t).getTime())/60000)); }
+  function tempo(min){ var h=Math.floor(min/60), m=min%60; return (h? h+'h ' : '') + m + 'min'; }
+  function dur(s){ var h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return dois(h)+':'+dois(m)+':'+dois(x); }
+  function novoId(){ return Math.random().toString(16).slice(2,10).padEnd(8,'0'); }
+  function veic(placa){ for(var i=0;i<D.veiculos.length;i++) if(D.veiculos[i].placa===placa) return D.veiculos[i]; return null; }
+  function noPatio(placa){ return D.patio.some(function(x){ return x.placa===placa; }); }
+  function valorTabela(tipo, v){ return String(tipo).toUpperCase()==='MENSALISTA' ? 0 : (D.precos[String(v).toUpperCase()]||0); }
+  function tagTipo(t){ t=String(t||'').toUpperCase(); return '<span class="tag '+(t==='MENSALISTA'?'m':t==='INATIVO'?'i':'a')+'">'+esc(t)+'</span>'; }
+  function tagForma(f){ f=String(f||'').toUpperCase(); if(!f) return ''; var k = f.indexOf('DINHEIRO')>=0?'din':f.indexOf('PIX')>=0?'pix':f.indexOf('D\u00c9BITO')>=0||f.indexOf('DEBITO')>=0?'deb':'cre'; return '<span class="tag '+k+'">'+esc(f)+'</span>'; }
+  function tagVeic(v){ return '<span class="tag '+(v==='MOTO'?'mo':'c')+'">'+esc(v)+'</span>'; }
+  function toast(msg, erro){ var t=$('toast'); t.textContent=msg; t.className='toast on'+(erro?' erro':''); clearTimeout(toast.h); toast.h=setTimeout(function(){ t.className='toast'; }, erro?5000:2200); }
+  function imprimir(url){ location.href = url; }
+
+  // ---------- navegação ----------
+  // botão voltar do celular: de qualquer tela volta ao Início; no Início fecha o app
+  var _hist = false;
+  function ir(v, doVoltar){
+    document.querySelectorAll('.view').forEach(function(e){ e.classList.remove('ativo'); });
+    $('v-'+v).classList.add('ativo'); window.scrollTo(0,0);
+    if(v==='inicio') desenharInicio();
+    if(v==='entrada') iniciarEntrada();
+    if(v==='patio') { $('filtro').value=''; desenharPatio(); }
+    if(v==='mov') iniciarMov();
+    if(v==='veic') desenharVeic();
+    if(!doVoltar){
+      if(v==='inicio'){ if(_hist){ _hist=false; history.back(); } }
+      else if(!_hist){ history.pushState({riva:1}, ''); _hist=true; }
+    }
+  }
+  window.addEventListener('popstate', function(){ _hist=false; menu(false); fecharFolha(); ir('inicio', true); });
+  function menu(on){ document.body.classList.toggle('aberto', on); }
+  function atualizar(){ sincronizar(true); }
+
+  // ---------- dados (uma ida ao Google) ----------
+  function sincronizar(mostrarAviso){
+    if(pendentes>0) return;
+    google.script.run.withSuccessHandler(function(r){
+      if(pendentes>0) return;
+      D = r; desenharInicio();
+      if($('v-patio').classList.contains('ativo')) desenharPatio();
+      if(mostrarAviso) toast('Atualizado');
+    }).withFailureHandler(function(e){ $('aviso').textContent='Sem conexão: '+e.message; }).getTudo();
+  }
+  function enviar(fn, args, aoFalhar){
+    pendentes++; mostrarSinc();
+    var r = google.script.run.withSuccessHandler(function(){ pendentes--; mostrarSinc(); if(!pendentes) sincronizar(); })
+      .withFailureHandler(function(e){ pendentes--; mostrarSinc(); aoFalhar && aoFalhar(); toast('⚠️ NÃO GRAVOU: '+e.message, true); sincronizar(); });
+    r[fn].apply(r, args);
+  }
+  function mostrarSinc(){ $('aviso').textContent = pendentes ? 'Gravando na planilha… ('+pendentes+')' : 'Atualizado às '+(D.hora||''); }
+
+  // ---------- início ----------
+  function desenharInicio(){
+    var r=D.resumo, car=0, mot=0;
+    D.patio.forEach(function(x){ if(x.veiculo==='CARRO') car++; else if(x.veiculo==='MOTO') mot++; });
+    $('din').textContent=brl(r.dinheiro); $('car').textContent=brl(r.cartao); $('tot').textContent=brl(r.total);
+    $('np').textContent=D.patio.length; $('sai').textContent=r.saidas; $('carros').textContent=car; $('motos').textContent=mot;
+    mostrarSinc();
+  }
+
+  // ---------- entrada ----------
+  function iniciarEntrada(){
+    $('placa').value=''; $('ent-info').innerHTML=''; $('sugestoes').innerHTML=''; $('ent-novo').style.display='none';
+    ['novo-nome','novo-modelo','novo-celular'].forEach(function(i){ $(i).value=''; });
+    selVeic=''; selCor=''; cliSel=null; placaSel='';
+    document.querySelectorAll('#ent-novo .opc').forEach(function(b){ b.classList.remove('on'); });
+    $('sug-modelo').innerHTML=''; desenharCores(); $('ent-imp').style.display='none'; $('chk-imp').checked=true;
+    $('btn-entrar').disabled = true;
+    setTimeout(function(){ $('placa').focus(); }, 100);
+  }
+  function desenharCores(){
+    $('cores').innerHTML = CORES.map(function(c){ return '<div class="cor'+(selCor===c[0]?' on':'')+'" onclick="escolherCor(\''+c[0]+'\')"><i style="background:#'+c[1]+'"></i>'+c[0]+'</div>'; }).join('');
+  }
+  function escolherCor(n){ selCor = (selCor===n?'':n); desenharCores(); }
+  function placaDigitada(el){
+    var p = el.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,7);
+    el.value = p; cliSel=null; placaSel=''; $('ent-info').innerHTML=''; $('ent-novo').style.display='none'; $('ent-imp').style.display='none';
+    $('btn-entrar').disabled = true; $('sugestoes').innerHTML='';
+    if(p.length<3) return;
+    var lista = D.veiculos.filter(function(v){ return v.placa.indexOf(p)===0; });
+    if(p.length===7){
+      var v = veic(p);
+      if(v){ selecionar(p); return; }
+      placaSel = p;
+      if(noPatio(p)){ $('ent-info').innerHTML='<div class="alerta">⚠️ Esta placa já está no pátio.</div>'; return; }
+      $('ent-info').innerHTML='<div class="alerta">Placa não cadastrada — preencha abaixo.</div>';
+      $('ent-novo').style.display='flex'; $('ent-imp').style.display='flex'; validarEntrada(); return;
+    }
+    $('sugestoes').innerHTML = lista.slice(0,8).map(function(v){
+      var dentro = noPatio(v.placa);
+      return '<div class="sug'+(dentro?' dentro':'')+'" onclick="selecionar(\''+v.placa+'\')"><span class="pl">'+fmtPlaca(v.placa)+'</span>'
+        + '<span class="nm"><span class="tag '+(v.tipo==='MENSALISTA'?'m':'a')+'">'+esc(v.tipo)+'</span><br>'+esc(v.nome||v.modelo)+(dentro?' • NO PÁTIO':'')+'</span></div>';
+    }).join('') || '<div class="rot">Nenhuma placa começa com "'+p+'"</div>';
+  }
+  function selecionar(placa){
+    var c = veic(placa); $('placa').value = placa; $('sugestoes').innerHTML='';
+    if(!c) return;
+    if(noPatio(placa)){ $('ent-info').innerHTML='<div class="alerta">⚠️ '+fmtPlaca(placa)+' já está no pátio.</div>'; return; }
+    cliSel = c; placaSel = placa;
+    $('ent-info').innerHTML = '<div class="cli">'
+      + '<span class="tag '+(c.tipo==='MENSALISTA'?'m':'a')+'">'+esc(c.tipo)+'</span>'
+      + '<span class="tag '+(c.veiculo==='MOTO'?'mo':'c')+'">'+esc(c.veiculo)+'</span><br>'
+      + '<b>'+esc(c.nome||'—')+'</b><br>'
+      + esc(c.modelo||'') + (c.celular? ' • '+esc(c.celular):'') + (c.periodo? ' • '+esc(c.periodo):'') + '</div>';
+    $('ent-imp').style.display = c.tipo==='MENSALISTA' ? 'none' : 'flex';
+    $('btn-entrar').disabled = false;
+  }
+  function escolherVeic(b){
+    selVeic = b.getAttribute('data-v');
+    document.querySelectorAll('#ent-novo .opc').forEach(function(x){ x.classList.toggle('on', x===b); });
+    modeloDigitado();
+  }
+  // ---------- marcas e modelos ----------
+  var _sugM = [];
+  var NOMES_CORES = ['BRANCO','BRANCA','PRETO','PRETA','PRATA','CINZA','VERMELHO','VERMELHA','AZUL','VERDE','AMARELO','AMARELA','BEGE','MARROM','DOURADO','DOURADA','LARANJA','ROXO','VINHO','GRAFITE','CHUMBO'];
+  function semCor(m){ return String(m||'').toUpperCase().split(/\s+/).filter(function(w){ return w && NOMES_CORES.indexOf(w)<0; }).join(' '); }
+  function listaModelos(veic){
+    var tipos = veic ? [veic] : ['CARRO','MOTO'], l = [], vistos = {};
+    tipos.forEach(function(t){ var m = MODELOS[t]; Object.keys(m).forEach(function(marca){ m[marca].forEach(function(mo){
+      var txt = (mo.indexOf(marca)===0 ? mo : marca+' '+mo); if(!vistos[txt]){ vistos[txt]=1; vistos[mo]=1; l.push({txt:txt, modelo:mo, meu:false}); } }); }); });
+    D.veiculos.forEach(function(v){ if(veic && v.veiculo!==veic) return; var s = semCor(v.modelo); if(s && !vistos[s]){ vistos[s]=1; l.push({txt:s, modelo:s, meu:true}); } });
+    return l;
+  }
+  var _sugInp = '', _sugBox = '';
+  function sugerirModelos(inp, box, veic){
+    _sugInp = inp; _sugBox = box;
+    var q = $(inp).value.toUpperCase().trim();
+    if(q.length<2){ $(box).innerHTML=''; _sugM=[]; return; }
+    var ini=[], meio=[];
+    listaModelos(veic).forEach(function(it){
+      if(it.txt===q) return;
+      if(it.modelo.indexOf(q)===0 || it.txt.indexOf(q)===0) ini.push(it);
+      else if((' '+it.txt).indexOf(' '+q)>=0) meio.push(it);
+    });
+    _sugM = ini.concat(meio).slice(0,6);
+    $(box).innerHTML = _sugM.map(function(it,i){ return '<div class="sugm" onclick="escolherModelo('+i+')">'+esc(it.txt)+(it.meu?' <small>• já cadastrado</small>':'')+'</div>'; }).join('');
+  }
+  function modeloDigitado(){ validarEntrada(); sugerirModelos('novo-modelo','sug-modelo',selVeic); }
+  function escolherModelo(i){ var it=_sugM[i]; if(!it) return; $(_sugInp).value = it.txt; $(_sugBox).innerHTML=''; _sugM=[]; if(_sugInp==='novo-modelo') validarEntrada(); }
+  function validarEntrada(){ if(!cliSel) $('btn-entrar').disabled = !(placaSel && selVeic && $('novo-modelo').value.trim()); }
+  function mascaraCel(el){
+    var d=el.value.replace(/\D/g,'').slice(0,11), o='';
+    if(d.length>0) o='('+d.slice(0,2); if(d.length>=2) o+=') '; if(d.length>2) o+=d.slice(2, d.length>10?7:6);
+    if(d.length>6) o+='-'+d.slice(d.length>10?7:6); el.value=o;
+  }
+  function confirmarEntrada(){
+    if(!placaSel || noPatio(placaSel)) return;
+    var novo = null, c = cliSel;
+    if(!c){
+      var cor = CORES.filter(function(x){ return x[0]===selCor; })[0];
+      novo = { veiculo: selVeic, modelo: $('novo-modelo').value.trim().toUpperCase(), celular: $('novo-celular').value,
+               nome: $('novo-nome').value.trim().toUpperCase(),
+               cor: cor ? 'https://placehold.co/80x80/'+cor[1]+'/'+cor[1]+'/png?text='+cor[0] : '' };
+      if(selCor) novo.modelo = (novo.modelo + ' ' + selCor).trim();
+      c = { placa: placaSel, tipo: 'AVULSO', nome: novo.nome, veiculo: selVeic, modelo: novo.modelo, celular: novo.celular, periodo: '' };
+      D.veiculos.push(c);
+    }
+    var reg = { id: novoId(), placa: placaSel, tipo: (c.tipo==='INATIVO'?'AVULSO':c.tipo), nome: c.nome, veiculo: c.veiculo, entrada: agoraTxt() };
+    var imprime = reg.tipo!=='MENSALISTA' && $('chk-imp').checked;
+    D.patio.unshift(reg);
+    enviar('registrarEntrada', [reg.id, reg.placa, novo], function(){ D.patio = D.patio.filter(function(x){ return x.id!==reg.id; }); });
+    if(imprime) imprimir(ticketEntrada(reg, c.modelo));
+    toast('✔ Entrada registrada — ' + fmtPlaca(reg.placa));
+    ir('inicio');
+  }
+
+  // ---------- pátio ----------
+  function desenharPatio(){
+    var f = $('filtro').value.toUpperCase().replace(/\s+/g,'');
+    var l = D.patio.filter(function(x){ return !f || x.placa.indexOf(f)>=0 || x.nome.replace(/\s+/g,'').indexOf(f)>=0; })
+      .sort(function(a,b){ return parseTxt(b.entrada)-parseTxt(a.entrada); });
+    $('qtd').textContent = D.patio.length;
+    if(!l.length){ $('lista').innerHTML = '<div class="vazio">'+(D.patio.length?'Nada encontrado.':'Nenhum veículo no pátio.')+'</div>'; return; }
+    $('lista').innerHTML = l.map(function(x){
+      return '<div class="item" onclick="abrirSaida(\''+x.id+'\')"><div>'
+        + '<div class="pl">'+fmtPlaca(x.placa)+'</div>'
+        + '<div class="nm"><span class="tag '+(x.tipo==='MENSALISTA'?'m':'a')+'">'+esc(x.tipo)+'</span>'
+        + '<span class="tag '+(x.veiculo==='MOTO'?'mo':'c')+'">'+esc(x.veiculo)+'</span> '+esc(x.nome)+'</div></div>'
+        + '<div class="dir">entrou '+x.entrada.slice(11,16)+'<b>'+tempo(minutosDesde(x.entrada))+'</b>'
+        + (x.tipo!=='MENSALISTA' ? '<button class="via" onclick="event.stopPropagation();segundaVia(\''+x.id+'\')">🖨️ 2ª via</button>' : '')
+        + '</div></div>';
+    }).join('');
+  }
+  function segundaVia(id){
+    var r = D.patio.filter(function(x){ return x.id===id; })[0]; if(!r) return;
+    imprimir(ticketEntrada(r, (veic(r.placa)||{}).modelo));
+    toast('🖨️ 2ª via enviada — ' + fmtPlaca(r.placa));
+  }
+
+  // ---------- saída ----------
+  function abrirSaida(id){
+    atual = D.patio.filter(function(x){ return x.id===id; })[0]; if(!atual) return;
+    var v = valorTabela(atual.tipo, atual.veiculo);
+    selForma=''; document.querySelectorAll('#sai-pgto .opc').forEach(function(b){ b.classList.remove('on'); });
+    $('sai-dados').innerHTML = '<div style="font-size:34px;font-weight:800;text-align:center;letter-spacing:4px;color:var(--navy)">'+fmtPlaca(atual.placa)+'</div>'
+      + linhas([['Cliente', atual.nome||'—'], ['Tipo', atual.tipo+' • '+atual.veiculo], ['Entrada', atual.entrada.slice(0,16)], ['Tempo', tempo(minutosDesde(atual.entrada))]])
+      + (atual.tipo==='MENSALISTA' ? '<div class="valorgrande">MENSALISTA</div>' : '');
+    $('sai-valor').value = v.toFixed(2).replace('.', ',');
+    $('sai-pgto').style.display = atual.tipo==='MENSALISTA' ? 'none' : 'flex';
+    validarSaida();
+    ir('saida');
+  }
+  function valorDigitado(){ var n = parseFloat(String($('sai-valor').value).replace(/[^0-9,.]/g,'').replace(',', '.')); return isNaN(n)?0:Math.round(n*100)/100; }
+  function escolherForma(b){
+    selForma = b.getAttribute('data-v');
+    document.querySelectorAll('#sai-pgto .opc').forEach(function(x){ x.classList.toggle('on', x===b); });
+    validarSaida();
+  }
+  function validarSaida(){ $('btn-sair').disabled = atual && atual.tipo!=='MENSALISTA' && valorDigitado()>0 && !selForma; }
+  function confirmarSaida(){
+    if(!atual) return;
+    var a = atual, mens = a.tipo==='MENSALISTA', valor = mens?0:valorDigitado(), forma = valor>0?selForma:'';
+    var saida = agoraTxt(), seg = Math.max(0, Math.round((parseTxt(saida)-parseTxt(a.entrada))/1000));
+    D.patio = D.patio.filter(function(x){ return x.id!==a.id; });
+    D.resumo.saidas++; D.resumo.total+=valor; if(forma==='DINHEIRO') D.resumo.dinheiro+=valor; else D.resumo.cartao+=valor;
+    enviar('registrarSaida', [a.id, forma, valor], function(){ D.patio.push(a); });
+    if(valor>0){ var v=veic(a.placa)||{}; imprimir(ticketSaida({placa:a.placa, entrada:a.entrada, saida:saida, segundos:seg, forma:forma, valor:valor})); }
+    toast('✔ Saída registrada — ' + fmtPlaca(a.placa) + (valor>0? ' • '+brl(valor):''));
+    atual = null; ir('inicio');
+  }
+  function linhas(a){ return a.map(function(p){ return '<div class="linha"><span>'+esc(p[0])+'</span><b>'+esc(p[1])+'</b></div>'; }).join(''); }
+
+  // ---------- movimento ----------
+  var movDia = null, movAba = 'dia', movDados = null, folhaForma = '';
+  function fmtDia(d){ return dois(d.getDate())+'/'+dois(d.getMonth()+1)+'/'+d.getFullYear(); }
+  var SEMANA = ['dom','seg','ter','qua','qui','sex','sáb'];
+  function iniciarMov(){ if(!movDia) movDia = new Date(); abaMov(movAba); }
+  function abaMov(a){
+    movAba = a;
+    $('aba-dia').classList.toggle('on', a==='dia'); $('aba-placa').classList.toggle('on', a==='placa');
+    $('mov-dia').style.display = a==='dia' ? 'flex' : 'none'; $('mov-placa').style.display = a==='placa' ? 'flex' : 'none';
+    if(a==='dia') carregarDia(); else setTimeout(function(){ $('hist-placa').focus(); }, 100);
+  }
+  function mudarDia(n){ movDia.setDate(movDia.getDate()+n); carregarDia(); }
+  function carregarDia(){
+    var dia = fmtDia(movDia), hoje = fmtDia(new Date());
+    $('mov-data').textContent = SEMANA[movDia.getDay()] + ' ' + dia + (dia===hoje ? ' (hoje)' : '');
+    $('mov-resumo').innerHTML = ''; $('mov-lista').innerHTML = '<div class="vazio">Carregando…</div>';
+    google.script.run.withSuccessHandler(function(r){ if(r.dia!==fmtDia(movDia)) return; movDados = r; desenharDia(); })
+      .withFailureHandler(function(e){ $('mov-lista').innerHTML = '<div class="vazio">Não carregou: '+esc(e.message)+'</div>'; }).movimentoDia(dia);
+  }
+  function desenharDia(){
+    var r = movDados.resumo;
+    $('mov-resumo').innerHTML = '<div class="tur"><small>Entradas</small><b>'+r.entradas+'</b></div><div class="lar"><small>Saídas</small><b>'+r.saidas+'</b></div>'
+      + '<div class="total"><small>Total</small><b>'+brl(r.total)+'</b></div><div class="verde"><small>Dinheiro</small><b>'+brl(r.dinheiro)+'</b></div>'
+      + '<div class="roxo" style="grid-column:span 2"><small>Cartão/PIX</small><b>'+brl(r.cartao)+'</b></div>';
+    if(!movDados.lista.length){ $('mov-lista').innerHTML = '<div class="vazio">Nenhum movimento neste dia.</div>'; return; }
+    $('mov-lista').innerHTML = movDados.lista.map(function(x,i){
+      return '<div class="item" onclick="abrirFolhaMov('+i+')"><div><div class="pl">'+fmtPlaca(x.placa)+'</div>'
+        + '<div class="nm">'+tagTipo(x.tipo)+tagVeic(x.veiculo)+' '+esc(x.nome)+'</div></div>'
+        + '<div class="dir">entrou '+x.entrada.slice(11,16)+(x.saida ? '<small>saiu '+x.saida.slice(11,16)+'</small>' : '<small class="patio-tag">NO PÁTIO</small>')
+        + (x.valor>0 ? '<b>'+brl(x.valor)+'</b><small>'+tagForma(x.forma)+'</small>' : '') + '</div></div>';
+    }).join('');
+  }
+  function abrirFolhaMov(i){
+    var x = movDados.lista[i]; if(!x) return;
+    var h = '<div style="font-size:30px;font-weight:800;text-align:center;letter-spacing:3px;color:var(--navy)">'+fmtPlaca(x.placa)+'</div>'
+      + linhas([['Cliente', x.nome||'—'], ['Tipo', x.tipo+' • '+x.veiculo], ['Entrada', x.entrada.slice(0,16)], ['Saída', x.saida ? x.saida.slice(0,16) : 'NO PÁTIO'],
+                ['Valor', brl(x.valor)+(x.forma?' • '+x.forma:'')]]);
+    if(x.saida){
+      if(x.valor>0) h += '<button class="grande azulb" onclick="reimprimirSaida('+i+')">🖨️ REIMPRIMIR SAÍDA</button>';
+      if(String(x.tipo).toUpperCase()!=='MENSALISTA'){
+        folhaForma = x.forma;
+        h += '<div class="rot">CORRIGIR VALOR / FORMA</div><div class="valorbox"><span>R$</span><input id="fc-valor" type="text" inputmode="decimal" value="'+x.valor.toFixed(2).replace('.',',')+'"></div>'
+          + '<div class="grid2 sel">' + ['DINHEIRO','PIX','C.DÉBITO','C.CRÉDITO'].map(function(f){ return '<button class="opc'+(f===x.forma?' on':'')+'" data-v="'+f+'" onclick="folhaEscolher(this)">'+f+'</button>'; }).join('') + '</div>'
+          + '<button class="grande laranjab" onclick="salvarCorrecao('+i+')">✏️ SALVAR CORREÇÃO</button>';
+      }
+    } else {
+      if(String(x.tipo).toUpperCase()!=='MENSALISTA') h += '<button class="grande azulb" onclick="fecharFolha();segundaVia(\''+x.id+'\')">🖨️ 2ª VIA DA ENTRADA</button>';
+      h += '<button class="grande laranjab" onclick="fecharFolha();abrirSaida(\''+x.id+'\')">DAR SAÍDA</button>';
+    }
+    h += '<button class="grande cinzab" onclick="fecharFolha()">FECHAR</button>';
+    $('folha-c').innerHTML = h; $('folha').classList.add('on');
+  }
+  function fecharFolha(){ $('folha').classList.remove('on'); }
+  function folhaEscolher(b){ folhaForma = b.getAttribute('data-v'); document.querySelectorAll('#folha-c .opc').forEach(function(x){ x.classList.toggle('on', x===b); }); }
+  function reimprimirSaida(i){
+    var x = movDados.lista[i]; var seg = Math.max(0, Math.round((parseTxt(x.saida)-parseTxt(x.entrada))/1000));
+    imprimir(ticketSaida({placa:x.placa, entrada:x.entrada, saida:x.saida, segundos:seg, forma:x.forma, valor:x.valor}));
+  }
+  function salvarCorrecao(i){
+    var x = movDados.lista[i];
+    var n = parseFloat(String($('fc-valor').value).replace(/[^0-9,.]/g,'').replace(',', '.')); n = isNaN(n) ? -1 : Math.round(n*100)/100;
+    if(n<0){ toast('Valor inválido', true); return; }
+    if(n>0 && !folhaForma){ toast('Escolha a forma de pagamento', true); return; }
+    var antes = { valor:x.valor, forma:x.forma };
+    x.valor = n; x.forma = n>0 ? folhaForma : '';
+    movDados.resumo = recalcResumo(movDados.lista); desenharDia(); fecharFolha();
+    enviar('corrigirSaida', [x.id, n, x.forma], function(){ x.valor=antes.valor; x.forma=antes.forma; movDados.resumo = recalcResumo(movDados.lista); desenharDia(); });
+    toast('✔ Saída corrigida — ' + fmtPlaca(x.placa));
+  }
+  function recalcResumo(l){
+    var r = { entradas:0, saidas:0, dinheiro:0, cartao:0, total:0 }, dia = movDados.dia;
+    l.forEach(function(x){ if(x.entrada.slice(0,10)===dia) r.entradas++; if(x.saida && x.saida.slice(0,10)===dia){ r.saidas++; r.total+=x.valor; if(String(x.forma).toUpperCase().indexOf('DINHEIRO')>=0) r.dinheiro+=x.valor; else r.cartao+=x.valor; } });
+    return r;
+  }
+  // ---------- histórico por placa ----------
+  function histDigitada(el){
+    var p = el.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,7); el.value = p;
+    $('hist-sug').innerHTML = ''; if(p.length<3){ $('hist-res').innerHTML=''; return; }
+    if(p.length===7){ buscarHist(p); return; }
+    $('hist-sug').innerHTML = D.veiculos.filter(function(v){ return v.placa.indexOf(p)===0; }).slice(0,8).map(function(v){
+      return '<div class="sug" onclick="buscarHist(\''+v.placa+'\')"><span class="pl">'+fmtPlaca(v.placa)+'</span><span class="nm">'+tagTipo(v.tipo)+'<br>'+esc(v.nome||v.modelo)+'</span></div>';
+    }).join('') || '<div class="rot">Nenhuma placa começa com "'+p+'"</div>';
+  }
+  function buscarHist(p){
+    $('hist-placa').value = p; $('hist-sug').innerHTML = ''; $('hist-res').innerHTML = '<div class="vazio">Carregando…</div>';
+    var ano = String(new Date().getFullYear());
+    google.script.run.withSuccessHandler(function(r){
+      if(r.placa!==$('hist-placa').value) return;
+      var v = veic(p) || {};
+      var h = '<div class="hist-cab"><div class="pl">'+fmtPlaca(p)+'</div>'
+        + (v.nome||v.modelo ? '<div>'+tagTipo(v.tipo)+tagVeic(v.veiculo)+' <b>'+esc(v.nome||'')+'</b> '+esc(v.modelo||'')+'</div>' : '')
+        + '<div class="vezes">'+r.vezes+(r.vezes===1?' vez':' vezes')+' em '+r.ano+'</div>'
+        + (r.total>0 ? '<div>Total pago: <b>'+brl(r.total)+'</b></div>' : '') + '</div>';
+      h += r.lista.map(function(x){
+        var d = parseTxt(x.entrada);
+        return '<div class="hist-l"><span><b>'+x.entrada.slice(0,5)+'</b> '+SEMANA[d.getDay()]+' • '+x.entrada.slice(11,16)+(x.saida?' → '+x.saida.slice(11,16):' <span class="patio-tag">NO PÁTIO</span>')+'</span>'
+          + '<span>'+(x.valor>0 ? brl(x.valor)+' '+tagForma(x.forma) : '')+'</span></div>';
+      }).join('') || '<div class="vazio">Nenhuma visita em '+r.ano+'.</div>';
+      $('hist-res').innerHTML = '<div class="lista">'+h+'</div>';
+    }).withFailureHandler(function(e){ $('hist-res').innerHTML = '<div class="vazio">Não carregou: '+esc(e.message)+'</div>'; }).historicoPlaca(p, ano);
+  }
+  // ---------- veículos ----------
+  var vf = { tipo:'', veiculo:'', periodo:'' }, vfOrig = '';
+  function desenharVeic(){
+    var f = $('vfiltro').value.toUpperCase().replace(/\s+/g,'');
+    var l = D.veiculos.filter(function(v){ return !f || v.placa.indexOf(f)>=0 || String(v.nome).replace(/\s+/g,'').indexOf(f)>=0 || String(v.modelo).replace(/\s+/g,'').indexOf(f)>=0; })
+      .sort(function(a,b){ return (a.tipo==='INATIVO')-(b.tipo==='INATIVO') || String(a.nome||a.placa).localeCompare(String(b.nome||b.placa)); });
+    $('vqtd').textContent = D.veiculos.length;
+    $('vlista').innerHTML = l.slice(0,80).map(function(v){
+      return '<div class="item'+(v.tipo==='INATIVO'?' inativo':'')+'" onclick="abrirVeic(\''+v.placa+'\')"><div><div class="pl">'+fmtPlaca(v.placa)+'</div>'
+        + '<div class="nm">'+tagTipo(v.tipo)+tagVeic(v.veiculo)+' '+esc(v.nome)+'</div></div><div class="dir">'+esc(v.modelo)+'<small>'+esc(v.periodo)+'</small></div></div>';
+    }).join('') + (l.length>80 ? '<div class="vazio">Mostrando 80 de '+l.length+' — digite para filtrar.</div>' : '') || '<div class="vazio">Nenhum veículo encontrado.</div>';
+  }
+  function marcarOpc(g, v){ vf[g] = v; document.querySelectorAll('#v-vform .opc[data-g="'+g+'"]').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-v')===v); }); }
+  function escolherOpc(b){ marcarOpc(b.getAttribute('data-g'), b.getAttribute('data-v')); }
+  function abrirVeic(placa){
+    var v = placa ? (veic(placa) || {}) : {};
+    vfOrig = placa || '';
+    $('vf-titulo').textContent = placa ? 'EDITAR VEÍCULO' : 'NOVO VEÍCULO';
+    $('vf-placa').value = v.placa || ''; $('vf-modelo').value = v.modelo || ''; $('vf-nome').value = v.nome || ''; $('vf-celular').value = v.celular || '';
+    $('vf-sug').innerHTML = '';
+    marcarOpc('tipo', v.tipo || 'MENSALISTA'); marcarOpc('veiculo', v.veiculo || ''); marcarOpc('periodo', v.periodo || '');
+    $('vf-hist').style.display = placa ? 'block' : 'none';
+    ir('vform');
+  }
+  function salvarVeic(){
+    var o = { placa: $('vf-placa').value.toUpperCase().replace(/[^A-Z0-9]/g,''), tipo: vf.tipo, veiculo: vf.veiculo, periodo: vf.periodo,
+              modelo: $('vf-modelo').value.trim().toUpperCase(), nome: $('vf-nome').value.trim().toUpperCase(), celular: $('vf-celular').value };
+    if(o.placa.length!==7){ toast('Placa precisa ter 7 caracteres', true); return; }
+    if(!o.veiculo){ toast('Escolha CARRO ou MOTO', true); return; }
+    if(!o.tipo){ toast('Escolha o tipo', true); return; }
+    var outra = veic(o.placa); if(outra && o.placa!==vfOrig){ toast('A placa '+fmtPlaca(o.placa)+' já está cadastrada', true); return; }
+    var orig = vfOrig, copia = D.veiculos.slice();
+    if(orig){ D.veiculos = D.veiculos.map(function(v){ return v.placa===orig ? o : v; }); } else D.veiculos.push(o);
+    enviar('salvarVeiculo', [o, orig], function(){ D.veiculos = copia; });
+    toast('✔ Salvo — ' + fmtPlaca(o.placa));
+    ir('veic');
+  }
+  function histDoVeic(){ var p = vfOrig; movAba = 'placa'; ir('mov'); buscarHist(p); }
+
+  // ---------- tickets RawBT (ESC/POS) — enviados em base64 para não corromper bytes acima de 127 ----------
+  var _logo = null;
+  function logoBytes(){
+    if(_logo) return _logo;
+    var out=[]; LOGO_S.split(',').forEach(function(t){ var p=t.split('*'); var b=parseInt(p[0],16); var n=p[1]?parseInt(p[1],16):1; for(var i=0;i<n;i++) out.push(b); });
+    return (_logo = out);
+  }
+  function semAcento(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+  // | = nova linha, { centraliza, } alinha à esquerda, ^ letra alta, ` letra normal
+  function textoBytes(t){
+    var out=[]; t = semAcento(t);
+    for(var i=0;i<t.length;i++){
+      var ch=t[i];
+      if(ch==='|') out.push(10);
+      else if(ch==='{') out.push(27,97,1);
+      else if(ch==='}') out.push(27,97,0);
+      else if(ch==='^') out.push(27,33,16);
+      else if(ch==='`') out.push(27,33,0);
+      else { var c=ch.charCodeAt(0); out.push(c<128?c:63); }
+    }
+    return out;
+  }
+  function rawbt(bytes){ var s=''; for(var i=0;i<bytes.length;i++) s+=String.fromCharCode(bytes[i]); return 'rawbt:base64,' + btoa(s); }
+  function col(rot, val){ var n = 32 - rot.length - String(val).length; return rot + (n>0? new Array(n+1).join(' ') : ' ') + val; }
+  var CAB = '{`Rua Dr. Pedro de Toledo 1101|WhatsApp: (16) 98222-8222||';
+  function ticketEntrada(r, modelo){
+    var d=r.entrada; var data=d.slice(0,6)+d.slice(8,10), hora=d.slice(11,19);
+    var t = CAB + 'Data: '+data+'   Hora: '+hora+'||^Placa: '+fmtPlaca(r.placa)+'|Modelo: '+(modelo||'')+'|`|>>>> Bem-vindo(a)! <<<<|Fechamos as 22:20|}|||';
+    return rawbt(logoBytes().concat(textoBytes(t)));
+  }
+  function ticketSaida(r){
+    function dt(x){ return x.slice(0,6)+x.slice(8,10)+' - '+x.slice(11,19); }
+    var t = CAB + '}' + [col('Placa:', fmtPlaca(r.placa)), col('Entrada:', dt(r.entrada)), col('Saida:', dt(r.saida)),
+      col('Permanencia:', dur(r.segundos)), col('Forma pgto:', r.forma), col('Valor:', brl(r.valor))].join('|')
+      + '||{>>>> Volte sempre! <<<<|}|||';
+    return rawbt(logoBytes().concat(textoBytes(t)));
+  }
+
+  // ---------- relógio e atualização automática ----------
+  function relogio(){ var d=new Date(); $('hora').textContent = d.toLocaleDateString('pt-BR') + '  ' + d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
+  relogio(); setInterval(relogio, 15000);
+  if(pinAtual()) sincronizar(); else pedirPin();
+  setInterval(function(){ sincronizar(); }, 30000);
+  setInterval(function(){ if($('v-patio').classList.contains('ativo')) desenharPatio(); }, 60000);
+</script>
+</body>
+</html>
