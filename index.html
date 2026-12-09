@@ -615,7 +615,7 @@
         + '<div class="nm"><span class="tag '+(x.tipo==='MENSALISTA'?'m':'a')+'">'+esc(x.tipo)+'</span>'
         + '<span class="tag '+(x.veiculo==='MOTO'?'mo':'c')+'">'+esc(x.veiculo)+'</span> '+esc(x.nome)+'</div></div>'
         + '<div class="dir">entrou '+x.entrada.slice(11,16)+'<b>'+tempo(minutosDesde(x.entrada))+'</b>'
-        + (x.tipo!=='MENSALISTA' ? '<button class="via" onclick="event.stopPropagation();segundaVia(\''+x.id+'\')">🖨️ 2ª via</button>' : '')
+        + '<button class="via" onclick="event.stopPropagation();segundaVia(\''+x.id+'\')">🖨️ 2ª via</button>'
         + '</div></div>';
     }).join('');
   }
