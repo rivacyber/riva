@@ -531,8 +531,11 @@
     var c = veic(placa); $('placa').value = placa; $('sugestoes').innerHTML='';
     if(!c) return;
     if(noPatio(placa)){ $('ent-info').innerHTML='<div class="alerta">⚠️ '+fmtPlaca(placa)+' já está no pátio.</div>'; return; }
+    // 2ª placa do mesmo mensalista: se a outra já está no pátio, esta entra como AVULSO (paga)
+    var outra = (c.tipo==='MENSALISTA' && c.nome) ? D.veiculos.filter(function(v){ return v.placa!==placa && v.tipo==='MENSALISTA' && String(v.nome).trim()===String(c.nome).trim() && noPatio(v.placa); })[0] : null;
+    if(outra){ c = Object.assign({}, c, { tipo: 'AVULSO' }); }
     cliSel = c; placaSel = placa;
-    $('ent-info').innerHTML = '<div class="cli">'
+    $('ent-info').innerHTML = (outra ? '<div class="alerta">⚠️ O outro veículo deste mensalista ('+fmtPlaca(outra.placa)+') já está no pátio — esta entrada é <b>AVULSO</b> e paga.</div>' : '') + '<div class="cli">'
       + '<span class="tag '+(c.tipo==='MENSALISTA'?'m':'a')+'">'+esc(c.tipo)+'</span>'
       + '<span class="tag '+(c.veiculo==='MOTO'?'mo':'c')+'">'+esc(c.veiculo)+'</span><br>'
       + '<b>'+esc(c.nome||'—')+'</b><br>'
