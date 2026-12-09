@@ -295,6 +295,7 @@
       <button class="opc" data-v="C.CRÉDITO" onclick="escolherForma(this)">💳 CRÉDITO</button>
     </div>
   </div>
+  <button id="btn-diaria" class="grande azulb" onclick="cobrarDiaria()" style="display:none">➕ COBRAR DIÁRIA</button>
   <button id="btn-sair" class="grande laranjab" onclick="confirmarSaida()">CONFIRMAR SAÍDA</button>
 </main>
 
@@ -629,14 +630,25 @@
   function abrirSaida(id){
     atual = D.patio.filter(function(x){ return x.id===id; })[0]; if(!atual) return;
     var v = valorTabela(atual.tipo, atual.veiculo);
+    cobraDiaria = false;
     selForma=''; document.querySelectorAll('#sai-pgto .opc').forEach(function(b){ b.classList.remove('on'); });
     $('sai-dados').innerHTML = '<div style="font-size:34px;font-weight:800;text-align:center;letter-spacing:4px;color:var(--navy)">'+fmtPlaca(atual.placa)+'</div>'
       + linhas([['Cliente', atual.nome||'—'], ['Tipo', atual.tipo+' • '+atual.veiculo], ['Entrada', atual.entrada.slice(0,16)], ['Tempo', tempo(minutosDesde(atual.entrada))]])
       + (atual.tipo==='MENSALISTA' ? '<div class="valorgrande">MENSALISTA</div>' : '');
     $('sai-valor').value = v.toFixed(2).replace('.', ',');
     $('sai-pgto').style.display = atual.tipo==='MENSALISTA' ? 'none' : 'flex';
+    $('btn-diaria').style.display = atual.tipo==='MENSALISTA' ? 'block' : 'none';
     validarSaida();
     ir('saida');
+  }
+  // mensalista que veio fora do combinado: cobra a diária (mesmo preço do avulso), com forma de pagamento e ticket
+  var cobraDiaria = false;
+  function cobrarDiaria(){
+    if(!atual) return;
+    cobraDiaria = true;
+    $('sai-valor').value = (D.precos[String(atual.veiculo).toUpperCase()]||0).toFixed(2).replace('.', ',');
+    $('sai-pgto').style.display = 'flex'; $('btn-diaria').style.display = 'none';
+    validarSaida();
   }
   function valorDigitado(){ var n = parseFloat(String($('sai-valor').value).replace(/[^0-9,.]/g,'').replace(',', '.')); return isNaN(n)?0:Math.round(n*100)/100; }
   function escolherForma(b){
@@ -644,17 +656,17 @@
     document.querySelectorAll('#sai-pgto .opc').forEach(function(x){ x.classList.toggle('on', x===b); });
     validarSaida();
   }
-  function validarSaida(){ $('btn-sair').disabled = atual && atual.tipo!=='MENSALISTA' && valorDigitado()>0 && !selForma; }
+  function validarSaida(){ $('btn-sair').disabled = atual && (atual.tipo!=='MENSALISTA' || cobraDiaria) && valorDigitado()>0 && !selForma; }
   function confirmarSaida(){
     if(!atual) return;
-    var a = atual, mens = a.tipo==='MENSALISTA', valor = mens?0:valorDigitado(), forma = valor>0?selForma:'';
+    var a = atual, mens = a.tipo==='MENSALISTA' && !cobraDiaria, valor = mens?0:valorDigitado(), forma = valor>0?selForma:'';
     var saida = agoraTxt(), seg = Math.max(0, Math.round((parseTxt(saida)-parseTxt(a.entrada))/1000));
     D.patio = D.patio.filter(function(x){ return x.id!==a.id; });
     D.resumo.saidas++; D.resumo.total+=valor; if(forma==='DINHEIRO') D.resumo.dinheiro+=valor; else D.resumo.cartao+=valor;
     enviar('registrarSaida', [a.id, forma, valor], function(){ D.patio.push(a); });
     if(valor>0){ var v=veic(a.placa)||{}; imprimir(ticketSaida({placa:a.placa, entrada:a.entrada, saida:saida, segundos:seg, forma:forma, valor:valor})); }
     toast('✔ Saída registrada — ' + fmtPlaca(a.placa) + (valor>0? ' • '+brl(valor):''));
-    atual = null; ir('inicio');
+    atual = null; cobraDiaria = false; ir('inicio');
   }
   function linhas(a){ return a.map(function(p){ return '<div class="linha"><span>'+esc(p[0])+'</span><b>'+esc(p[1])+'</b></div>'; }).join(''); }
 
