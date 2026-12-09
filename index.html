@@ -187,6 +187,8 @@
   .hist-l b{color:var(--navy)}
   .tag.din{background:#1f9a4a}.tag.pix{background:#6c3fc0}.tag.deb{background:#1d5fc4}.tag.cre{background:#b07d00}
   .item .dir small .tag{margin:3px 0 0 0}
+
+  .receber{background:linear-gradient(180deg,#f2a33a,#d97a1c)}
   .pin{position:fixed;inset:0;z-index:50;background:var(--navy);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
   .pin.on{display:flex}
   .pin img{width:150px;height:150px;border-radius:28px}
@@ -213,6 +215,7 @@
         <div class="pill verde"><span>Dinheiro</span><b id="din">R$ 0,00</b></div>
         <div class="pill roxo"><span>Cartão/PIX</span><b id="car">R$ 0,00</b></div>
         <div class="pill total"><span>TOTAL</span><b id="tot">R$ 0,00</b></div>
+        <div class="pill receber"><span>A receber</span><b id="arec">R$ 0,00</b></div>
       </div>
     </div>
     <div class="card" onclick="ir('patio')">
@@ -483,9 +486,9 @@
 
   // ---------- início ----------
   function desenharInicio(){
-    var r=D.resumo, car=0, mot=0;
-    D.patio.forEach(function(x){ if(x.veiculo==='CARRO') car++; else if(x.veiculo==='MOTO') mot++; });
-    $('din').textContent=brl(r.dinheiro); $('car').textContent=brl(r.cartao); $('tot').textContent=brl(r.total);
+    var r=D.resumo, car=0, mot=0, arec=0;
+    D.patio.forEach(function(x){ if(x.veiculo==='CARRO') car++; else if(x.veiculo==='MOTO') mot++; arec += valorTabela(x.tipo, x.veiculo); });
+    $('din').textContent=brl(r.dinheiro); $('car').textContent=brl(r.cartao); $('tot').textContent=brl(r.total); $('arec').textContent=brl(arec);
     $('np').textContent=D.patio.length; $('sai').textContent=r.saidas; $('carros').textContent=car; $('motos').textContent=mot;
     mostrarSinc();
   }
