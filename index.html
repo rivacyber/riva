@@ -400,7 +400,7 @@
 <div class="cam" id="cam">
   <video id="cam-v" playsinline muted autoplay></video>
   <div class="mira" id="cam-mira"></div>
-  <div class="topo">📷 Enquadre só a placa dentro da moldura</div>
+  <div class="topo">📷 Encaixe a placa na moldura, bem de frente<br><small style="font-weight:600">segure firme 1 ou 2 segundos</small></div>
   <div class="lido" id="cam-lido">Abrindo câmera…</div>
   <div class="base">
     <div class="grid2">
@@ -409,6 +409,7 @@
     </div>
     <button class="grande verdeb" id="cam-usar" style="display:none" onclick="camUsar()">USAR ESTA PLACA</button>
     <div style="display:flex;gap:8px">
+      <button class="grande cinzab" id="cam-zoom" style="display:none;flex:1;padding:14px 4px;font-size:17px" onclick="camZoom()">🔍 1x</button>
       <button class="grande cinzab" id="cam-luz" style="display:none;flex:1;padding:14px 4px;font-size:17px" onclick="camLuz()">🔦 LUZ</button>
       <button class="grande laranjab" style="flex:1;padding:14px 4px;font-size:17px" onclick="fecharCam()">CANCELAR</button>
     </div>
@@ -896,8 +897,141 @@
 </script>
 
 <script>
+// Preparação da imagem para OCR — mesmo código vai para o app (navegador)
+// entrada: ImageData do recorte da moldura; saída: canvas com os caracteres limpos numa só linha
+var PIPE_CFG = { AL: 40, ESP: 8, PAD: 16 };
+var PIPE = (function () {
+  function cinza(im) {
+    var d = im.data, n = im.width * im.height, g = new Uint8Array(n);
+    for (var i = 0, j = 0; j < n; i += 4, j++) g[j] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+    return g;
+  }
+  // limiar adaptativo (média local por imagem integral): 1 = escuro (letra)
+  function binariza(g, W, H, fator) {
+    var I = new Float64Array((W + 1) * (H + 1));
+    for (var y = 0; y < H; y++) { var s = 0; for (var x = 0; x < W; x++) { s += g[y * W + x]; I[(y + 1) * (W + 1) + x + 1] = I[y * (W + 1) + x + 1] + s; } }
+    var r = Math.max(8, Math.round(Math.min(W, H) / 5)), b = new Uint8Array(W * H);
+    for (y = 0; y < H; y++) {
+      var y0 = Math.max(0, y - r), y1 = Math.min(H, y + r + 1);
+      for (x = 0; x < W; x++) {
+        var x0 = Math.max(0, x - r), x1 = Math.min(W, x + r + 1);
+        var soma = I[y1 * (W + 1) + x1] - I[y0 * (W + 1) + x1] - I[y1 * (W + 1) + x0] + I[y0 * (W + 1) + x0];
+        var media = soma / ((x1 - x0) * (y1 - y0));
+        b[y * W + x] = g[y * W + x] < media * fator ? 1 : 0;
+      }
+    }
+    return b;
+  }
+  function componentes(b, W, H) {
+    var lab = new Int32Array(W * H), comps = [], pilha = new Int32Array(W * H);
+    for (var p = 0; p < W * H; p++) {
+      if (!b[p] || lab[p]) continue;
+      var id = comps.length + 1, sp = 0, c = { x0: W, y0: H, x1: 0, y1: 0, area: 0, id: id };
+      pilha[sp++] = p; lab[p] = id;
+      while (sp) {
+        var q = pilha[--sp], qx = q % W, qy = (q / W) | 0;
+        c.area++; if (qx < c.x0) c.x0 = qx; if (qx > c.x1) c.x1 = qx; if (qy < c.y0) c.y0 = qy; if (qy > c.y1) c.y1 = qy;
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          var nx = qx + dx, ny = qy + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          var nq = ny * W + nx; if (b[nq] && !lab[nq]) { lab[nq] = id; pilha[sp++] = nq; }
+        }
+      }
+      c.w = c.x1 - c.x0 + 1; c.h = c.y1 - c.y0 + 1; c.cx = (c.x0 + c.x1) / 2; c.cy = (c.y0 + c.y1) / 2;
+      comps.push(c);
+    }
+    return { lab: lab, comps: comps };
+  }
+  function mediana(a) { var s = a.slice().sort(function (x, y) { return x - y; }); return s[s.length >> 1]; }
+  // escolhe os caracteres: alturas parecidas, alinhados
+  function caracteres(comps, W, H, moto) {
+    var hmin = H * (moto ? 0.14 : 0.22), hmax = H * (moto ? 0.5 : 0.9);
+    var cand = comps.filter(function (c) {
+      if (c.h < hmin || c.h > hmax) return false;
+      if (c.w > c.h * 1.4 || c.w < c.h * 0.06) return false;
+      var f = c.area / (c.w * c.h); if (f < 0.12 || (f > 0.92 && c.w > c.h * 0.3)) return false; if (f > 0.85 && c.w < c.h * 0.1) return false;
+      if (c.x0 <= 0 || c.y0 <= 0 || c.x1 >= W - 1 || c.y1 >= H - 1) return false;
+      return true;
+    });
+    // agrupa por altura parecida e linha
+    var melhor = [];
+    cand.forEach(function (ref) {
+      var g = cand.filter(function (c) {
+        if (Math.abs(c.h - ref.h) > ref.h * 0.25) return false;
+        if (moto) return true;
+        return Math.abs(c.cy - ref.cy) < ref.h * 0.45;
+      });
+      if (moto) {
+        // duas linhas: mantém só componentes que estão em uma das duas faixas
+        g = g.filter(function (c) { return Math.abs(c.cy - ref.cy) < ref.h * 0.45 || Math.abs(Math.abs(c.cy - ref.cy) - ref.h * 1.25) < ref.h * 0.5; });
+      }
+      if (g.length > melhor.length && g.length <= 9) melhor = g;
+    });
+    if (melhor.length < 6) return null;
+    if (!moto) return melhor.sort(function (a, b) { return a.x0 - b.x0; });
+    var ys = melhor.map(function (c) { return c.cy; }), meio = (Math.min.apply(0, ys) + Math.max.apply(0, ys)) / 2;
+    var cima = melhor.filter(function (c) { return c.cy < meio; }).sort(function (a, b) { return a.x0 - b.x0; });
+    var baixo = melhor.filter(function (c) { return c.cy >= meio; }).sort(function (a, b) { return a.x0 - b.x0; });
+    return cima.concat(baixo);
+  }
+  // monta uma linha limpa: preto no branco, altura fixa
+  function linha(sel, lab, W, mk, cfg) {
+    cfg = cfg || PIPE_CFG; var AL = cfg.AL, ESP = cfg.ESP, PAD = cfg.PAD, larg = PAD * 2, i;
+    var esc = sel.map(function (c) { return AL / c.h; });
+    for (i = 0; i < sel.length; i++) larg += Math.round(sel[i].w * esc[i]) + ESP;
+    var cv = mk(larg, AL + PAD * 2), g = cv.getContext('2d');
+    var im = g.createImageData(cv.width, cv.height), d = im.data;
+    for (i = 0; i < d.length; i++) d[i] = 255;
+    var x = PAD; cv.caixas = [];
+    sel.forEach(function (c, k) {
+      var e = esc[k], w = Math.round(c.w * e); cv.caixas.push([x, x + w]);
+      for (var yy = 0; yy < AL; yy++) for (var xx = 0; xx < w; xx++) {
+        var sx = c.x0 + Math.min(c.w - 1, Math.floor(xx / e)), sy = c.y0 + Math.min(c.h - 1, Math.floor(yy / e));
+        if (lab[sy * W + sx] === c.id) { var o = ((PAD + yy) * cv.width + x + xx) * 4; d[o] = d[o + 1] = d[o + 2] = 0; }
+      }
+      x += w + ESP;
+    });
+    g.putImageData(im, 0, 0);
+    return cv;
+  }
+  function preparar(im, moto, mk) {
+    var W = im.width, H = im.height, g = cinza(im);
+    var fatores = [0.85, 0.75, 0.92];
+    for (var t = 0; t < fatores.length; t++) {
+      var b = binariza(g, W, H, fatores[t]), cc = componentes(b, W, H);
+      var sel = caracteres(cc.comps, W, H, moto);
+      if (sel) return { canvas: linha(sel, cc.lab, W, mk), letras: sel.map(function (c) { return linha([c], cc.lab, W, mk); }), n: sel.length };
+    }
+    return null;
+  }
+  var PARA_NUM = {O:'0',Q:'0',D:'0',U:'0',I:'1',L:'1',T:'1',J:'1',Z:'2',S:'5',B:'8',G:'6',A:'4'};
+  var PARA_LET = {'0':'O','1':'I','2':'Z','4':'A','5':'S','6':'G','8':'B','7':'T'};
+  // casa os símbolos lidos com as 7 caixas recortadas; respeita letra/número de cada posição
+  function decodifica(simbolos, caixas) {
+    if (!caixas || caixas.length !== 7) return null;
+    var out = [];
+    for (var k = 0; k < 7; k++) {
+      var a = caixas[k][0] - 4, b = caixas[k][1] + 4, melhor = null;
+      simbolos.forEach(function (s) {
+        var cx = (s.bbox.x0 + s.bbox.x1) / 2; if (cx < a || cx > b) return;
+        var cs = (s.choices && s.choices.length) ? s.choices : [{ text: s.text, confidence: s.confidence }];
+        cs.forEach(function (ch) {
+          var c = String(ch.text || '').toUpperCase().slice(0, 1), conf = ch.confidence || 0; if (!c) return;
+          var num = /[0-9]/.test(c);
+          if (k < 3 && num) { if (!PARA_LET[c]) return; c = PARA_LET[c]; conf *= 0.6; }
+          else if ((k === 3 || k > 4) && !num) { if (!PARA_NUM[c]) return; c = PARA_NUM[c]; conf *= 0.6; }
+          if (!melhor || conf > melhor.conf) melhor = { c: c, conf: conf };
+        });
+      });
+      out.push(melhor || { c: '?', conf: 0 });
+    }
+    return out;
+  }
+  return { preparar: preparar, decodifica: decodifica };
+})();
+
+
   // ---------- leitura de placa pela câmera (OCR no próprio celular) ----------
-  var CAM = { on:false, destino:'', stream:null, track:null, luz:false, ultima:'', vezes:0, cand:'', timer:null };
+  var CAM = { on:false, destino:'', stream:null, track:null, luz:false, zoom:1, moto:false, votos:null, quadros:0, cand:'', timer:null };
   var OCR = null;
   function carregarOCR(){
     if(OCR) return OCR;
@@ -908,11 +1042,11 @@
       sc.onload = ok; sc.onerror = function(){ falha(new Error('sem internet')); };
       document.head.appendChild(sc);
     }).then(function(){ return Tesseract.createWorker('eng'); })
-      .then(function(w){ return w.setParameters({ tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', tessedit_pageseg_mode:'6' }).then(function(){ return w; }); })
+      .then(function(w){ return w.setParameters({ tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', tessedit_pageseg_mode:'7', lstm_choice_mode:'2' }).then(function(){ return w; }); })
       .catch(function(e){ OCR = null; throw e; });
     return OCR;
   }
-  // troca letra<->número conforme a posição (Mercosul ABC1D23 ou antiga ABC1234)
+  // texto solto -> placa (usado quando o recorte não deu 7 caracteres)
   var PARA_NUM = {O:'0',Q:'0',D:'0',U:'0',I:'1',L:'1',T:'1',J:'1',Z:'2',S:'5',B:'8',G:'6',A:'4'};
   var PARA_LET = {'0':'O','1':'I','2':'Z','4':'A','5':'S','6':'G','8':'B','7':'T'};
   function achaPlaca(txt){
@@ -927,15 +1061,22 @@
         out += c;
       }
       if(!ok || fix>2) continue;
-      var nota = fix - (veic(out) ? 10 : 0);
-      if(!melhor || nota < melhor.nota) melhor = { placa: out, fix: fix, nota: nota };
+      if(!melhor || fix < melhor.fix) melhor = { placa: out, fix: fix };
     }
     return melhor;
   }
+  // letras e números que se confundem contam como iguais ao comparar com o cadastro (ex.: Z/2, O/0, I/1)
+  var PARECIDO = {O:'0',Q:'0',D:'0',U:'0',I:'1',L:'1',T:'1',J:'1',Z:'2',S:'5',G:'6',B:'8',A:'4'};
+  function chave(p){ return String(p).split('').map(function(c){ return PARECIDO[c]||c; }).join(''); }
+  function noCadastro(p){
+    if(veic(p)) return p;
+    var k = chave(p), achou = D.veiculos.filter(function(v){ return v.placa && v.placa.length===7 && chave(v.placa)===k; });
+    return achou.length===1 ? achou[0].placa : '';
+  }
   function abrirCam(destino){
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ toast('Este celular não deixa usar a câmera aqui.', true); return; }
-    CAM.on = true; CAM.destino = destino; CAM.ultima=''; CAM.vezes=0; CAM.cand=''; CAM.luz=false;
-    $('cam').classList.add('on'); $('cam-usar').style.display='none'; $('cam-luz').style.display='none';
+    CAM.on = true; CAM.destino = destino; CAM.luz=false; CAM.zoom=1; zerarVotos();
+    $('cam').classList.add('on'); $('cam-usar').style.display='none'; $('cam-luz').style.display='none'; $('cam-zoom').style.display='none';
     $('cam-mira').classList.remove('ok'); $('cam-lido').innerHTML = 'Abrindo câmera…';
     if(document.activeElement) document.activeElement.blur();
     navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:{ ideal:'environment' }, width:{ ideal:1920 }, height:{ ideal:1080 } } })
@@ -943,63 +1084,99 @@
         if(!CAM.on){ st.getTracks().forEach(function(t){ t.stop(); }); return; }
         CAM.stream = st; CAM.track = st.getVideoTracks()[0];
         var v = $('cam-v'); v.srcObject = st; v.play().catch(function(){});
-        try { var cp = CAM.track.getCapabilities ? CAM.track.getCapabilities() : {}; if(cp.torch) $('cam-luz').style.display='block'; } catch(e){}
+        try {
+          var cp = CAM.track.getCapabilities ? CAM.track.getCapabilities() : {};
+          if(cp.torch) $('cam-luz').style.display='block';
+          if(cp.zoom && cp.zoom.max >= 2) $('cam-zoom').style.display='block';
+          if(cp.focusMode && cp.focusMode.indexOf('continuous')>=0) CAM.track.applyConstraints({ advanced:[{ focusMode:'continuous' }] }).catch(function(){});
+        } catch(e){}
         $('cam-lido').innerHTML = 'Preparando leitor…<br><small>(a 1ª vez demora uns segundos)</small>';
-        return carregarOCR().then(function(){ if(CAM.on){ $('cam-lido').innerHTML='Procurando a placa…'; ciclo(); } });
-      })
-      .catch(function(e){
+        carregarOCR().then(function(){ if(CAM.on){ $('cam-lido').innerHTML='Procurando a placa…'; ciclo(); } })
+          .catch(function(e){ console.log('OCR', e); fecharCam(true); toast('Não consegui carregar o leitor — confira a internet e tente de novo.', true); });
+      }, function(e){
         fecharCam(true);
-        toast(/sem internet/.test(e && e.message) ? 'Leitor precisa de internet na 1ª vez.' : 'Câmera bloqueada — libere a permissão da câmera para o app.', true);
+        toast('Câmera bloqueada — libere a permissão da câmera para o app.', true);
       });
   }
+  function zerarVotos(){ CAM.votos = [{},{},{},{},{},{},{}]; CAM.quadros = 0; CAM.cand = ''; }
   function camTipo(t){
-    $('cam-mira').classList.toggle('moto', t==='moto');
-    $('cam-carro').classList.toggle('on', t!=='moto'); $('cam-moto').classList.toggle('on', t==='moto');
+    CAM.moto = (t==='moto'); zerarVotos();
+    $('cam-mira').classList.toggle('moto', CAM.moto);
+    $('cam-carro').classList.toggle('on', !CAM.moto); $('cam-moto').classList.toggle('on', CAM.moto);
   }
   function camLuz(){
     if(!CAM.track) return; CAM.luz = !CAM.luz;
     CAM.track.applyConstraints({ advanced:[{ torch: CAM.luz }] }).catch(function(){});
     $('cam-luz').textContent = CAM.luz ? '🔦 APAGAR' : '🔦 LUZ';
   }
+  function camZoom(){
+    if(!CAM.track) return;
+    var mx = 3; try { mx = Math.min(4, CAM.track.getCapabilities().zoom.max); } catch(e){}
+    CAM.zoom = CAM.zoom >= mx ? 1 : CAM.zoom + 1; zerarVotos();
+    CAM.track.applyConstraints({ advanced:[{ zoom: CAM.zoom }] }).catch(function(){});
+    $('cam-zoom').textContent = '🔍 ' + CAM.zoom + 'x';
+  }
   function fecharCam(semVoltar){
     CAM.on = false; clearTimeout(CAM.timer);
     if(CAM.stream) CAM.stream.getTracks().forEach(function(t){ t.stop(); });
     CAM.stream = null; CAM.track = null; $('cam-v').srcObject = null;
-    $('cam').classList.remove('on'); $('cam-luz').textContent='🔦 LUZ';
+    $('cam').classList.remove('on'); $('cam-luz').textContent='🔦 LUZ'; $('cam-zoom').textContent='🔍 1x';
   }
+  function mkCanvas(w,h){ var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  // recorta a moldura do vídeo (no mesmo tamanho usado nos testes)
   function recorte(){
     var v = $('cam-v'), vw = v.videoWidth, vh = v.videoHeight; if(!vw) return null;
     var r = $('cam-mira').getBoundingClientRect(), cw = v.clientWidth, ch = v.clientHeight;
     var s = Math.max(cw/vw, ch/vh), ox = (cw - vw*s)/2, oy = (ch - vh*s)/2;
     var sx = (r.left - ox)/s, sy = (r.top - oy)/s, sw = r.width/s, sh = r.height/s;
     sx = Math.max(0, sx); sy = Math.max(0, sy); sw = Math.min(vw - sx, sw); sh = Math.min(vh - sy, sh);
-    var esc2 = Math.min(2.5, 900 / sw), c = document.createElement('canvas');
-    c.width = Math.round(sw*esc2); c.height = Math.round(sh*esc2);
-    var g = c.getContext('2d'); g.drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
-    // cinza + contraste
-    var im = g.getImageData(0,0,c.width,c.height), d = im.data, mn = 255, mx = 0, i, y;
-    for(i=0;i<d.length;i+=4){ y = (d[i]*299 + d[i+1]*587 + d[i+2]*114)/1000; d[i]=y; if(y<mn) mn=y; if(y>mx) mx=y; }
-    var f = 255/Math.max(40, mx-mn);
-    for(i=0;i<d.length;i+=4){ y = (d[i]-mn)*f; if(y>255) y=255; d[i]=d[i+1]=d[i+2]=y; }
-    g.putImageData(im,0,0);
-    return c;
+    var alvo = CAM.moto ? 600 : 900, e = alvo / sw;
+    var c = mkCanvas(Math.round(sw*e), Math.round(sh*e)), g = c.getContext('2d');
+    g.drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    return g.getImageData(0, 0, c.width, c.height);
+  }
+  function simbolos(data){
+    var o = [];
+    (data.blocks||[]).forEach(function(b){ (b.paragraphs||[]).forEach(function(pa){ (pa.lines||[]).forEach(function(l){ (l.words||[]).forEach(function(w){ (w.symbols||[]).forEach(function(s){ o.push(s); }); }); }); }); });
+    return o;
   }
   function ciclo(){
     if(!CAM.on) return;
-    var c = recorte();
-    if(!c){ CAM.timer = setTimeout(ciclo, 300); return; }
-    OCR.then(function(w){ return w.recognize(c); }).then(function(res){
+    var im = recorte();
+    if(!im){ CAM.timer = setTimeout(ciclo, 300); return; }
+    var pr = PIPE.preparar(im, CAM.moto, mkCanvas);
+    if(!pr){
+      if(!CAM.cand) $('cam-lido').innerHTML = 'Procurando a placa…<br><small>encaixe as letras na moldura</small>';
+      CAM.timer = setTimeout(ciclo, 120); return;
+    }
+    OCR.then(function(w){ return w.recognize(pr.canvas, {}, { blocks:true, text:true }); }).then(function(res){
       if(!CAM.on) return;
-      var r = achaPlaca(res.data.text);
-      if(r){
-        CAM.cand = r.placa; $('cam-usar').style.display='block';
-        var conhecida = !!veic(r.placa);
-        $('cam-lido').innerHTML = 'Lendo…<b>'+fmtPlaca(r.placa)+'</b>' + (conhecida ? '✔ cadastrada' : '');
-        if(r.placa === CAM.ultima) CAM.vezes++; else { CAM.ultima = r.placa; CAM.vezes = 1; }
-        if(conhecida || (CAM.vezes>=2 && r.fix<=1) || CAM.vezes>=3){ camUsar(); return; }
+      var dec = PIPE.decodifica(simbolos(res.data), pr.canvas.caixas);
+      if(dec && dec.every(function(x){ return x.c!=='?'; })){
+        // votação entre vários quadros (os mais antigos pesam menos)
+        CAM.votos.forEach(function(o){ for(var c in o) o[c] *= 0.85; });
+        dec.forEach(function(x, j){ CAM.votos[j][x.c] = (CAM.votos[j][x.c]||0) + Math.max(5, x.conf); });
+        CAM.quadros++;
+      } else {
+        var r = achaPlaca(res.data.text);
+        if(r && !CAM.cand){ CAM.cand = r.placa; mostrar(r.placa, ''); }
+        CAM.timer = setTimeout(ciclo, 100); return;
       }
-      CAM.timer = setTimeout(ciclo, 150);
+      var p = '', firme = true;
+      CAM.votos.forEach(function(o){
+        var tot = 0, best = '', bv = 0; for(var c in o){ tot += o[c]; if(o[c] > bv){ bv = o[c]; best = c; } }
+        p += best; if(bv < tot*0.6) firme = false;
+      });
+      var cad = noCadastro(p);
+      CAM.cand = cad || p; mostrar(p, cad);
+      if(cad && (CAM.quadros>=2 || dec.every(function(x){ return x.conf>85; }))){ camUsar(); return; }
+      if(!cad && CAM.quadros>=4 && firme){ camUsar(); return; }
+      CAM.timer = setTimeout(ciclo, 100);
     }).catch(function(){ CAM.timer = setTimeout(ciclo, 800); });
+  }
+  function mostrar(lido, cad){
+    $('cam-usar').style.display='block';
+    $('cam-lido').innerHTML = 'Lendo…<b>'+fmtPlaca(cad||lido)+'</b>' + (cad ? '✔ cadastrada' + (cad!==lido ? ' (li '+fmtPlaca(lido)+')' : '') : '');
   }
   function camUsar(){
     var p = CAM.cand; if(!p) return;
